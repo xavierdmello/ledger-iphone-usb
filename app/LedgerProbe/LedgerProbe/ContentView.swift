@@ -203,7 +203,10 @@ struct ContentView: View {
                 say("unexpected sign response, \(b.count) bytes (want v|32|r|32|s|SW 9000)")
                 return
             }
-            let recid = b[0] >= 27 ? b[0] - 27 : b[0]
+            // app-ethereum returns (chainId*2 + 35 + recidBits) truncated to one byte
+            // (source: ui_common_sign_tx.c — "wrong for a large v, but ledgerjs will recover")
+            let recid = ((Int(b[0]) - 35 - 2 * Int(Self.chainId)) % 256 + 256) % 256
+            guard recid <= 3 else { say("bad v byte from device: \(b[0])"); return }
             let v = Self.chainId * 2 + 35 + UInt64(recid)
             let stx = SignedTx(nonce: nonce, gasPrice: gasPrice, gasLimit: Self.gasLimit, to: to, value: value,
                                v: v, r: Self.minimal(Array(b[1...32])), s: Self.minimal(Array(b[33...64])))
@@ -289,11 +292,12 @@ struct ContentView: View {
         (0..<8).reversed().map { UInt8((n >> (8 * $0)) & 0xFF) }
     }
 
-    /// Strips leading zero bytes (canonical RLP integer); zero -> empty.
+    /// Strips leading zero bytes (canonical RLP integer); zero encodes as the empty string (0x80).
     static func minimal(_ b: [UInt8]) -> [UInt8] {
         var i = 0
         while i < b.count - 1 && b[i] == 0 { i += 1 }
-        return Array(b[i...])
+        let out = Array(b[i...])
+        return out == [0x00] ? [] : out
     }
 
     static func rlpItem(_ b: [UInt8]) -> [UInt8] {
@@ -334,7 +338,8 @@ struct ContentView: View {
             }
             while carry > 0 { out.insert(UInt8(carry & 0xFF), at: 0); carry >>= 8 }
         }
-        return out.count <= 32 ? out : nil
+        guard out.count <= 32 else { return nil }
+        return out == [0x00] ? [] : out
     }
 
     static func ethString(_ wei: UInt64) -> String {

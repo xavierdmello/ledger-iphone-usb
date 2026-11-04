@@ -22,7 +22,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 1. Done on Mac: reader works (E1), a 2.3 s press works (E1e), a long silent wait fails at about 5.1 s (E1b), and reopening OpenPGP recovers the connection (E1d). Test tool: `snippets/ccid-probe/mac_wait_test.swift`.
 2. Done on iPhone: E2a, E2, E2b. Free Personal Team builds expire after 7 days; rebuild if the app stops opening. Build with `-destination "platform=iOS,id=<udid>" -allowProvisioningUpdates -allowProvisioningDeviceRegistration`.
 3. Done: built, firmware-checked (1.7.0, target `33100004`) and sideloaded; no custom CA. The official Ethereum app can be restored any time from Ledger Wallet.
-4. Done (E3–E5): silent and device-confirmed address match the official app. **Next:** sign a Sepolia transfer end-to-end (`E0 04`, D15, D17), then attack the 5 s wait limit (time extensions vs. poll).
+4. Done (E3–E5): silent and device-confirmed address match the official app. Done (E6): iPhone signed and broadcast a Sepolia transfer (`0x7af3119e…48c2`, signed in 4076 ms). **Next:** attack the 5 s wait limit (time extensions vs. poll, D17), then the product track (D7).
 
 ## Inputs still needed from the user
 
