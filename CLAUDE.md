@@ -1,0 +1,38 @@
+# CLAUDE.md — instructions for Claude sessions in this repo
+
+## What this project is
+
+0→1 side project: make an **iPhone talk to a USB-only Ledger (the user has a Nano S Plus) over a USB cable**, using our own iOS app. Hacky is fine; shippability comes later. Current route: Ledger app exposes **CCID** → iOS **CryptoTokenKit** (`TKSmartCardSlotManager` / `TKSmartCard.transmit`).
+
+## Before doing anything
+
+1. Read `docs/PLAN.md` (current plan + status), then skim `docs/DECISIONS.md` (questions already answered — don't re-litigate them without new evidence).
+2. Before researching a question, check `docs/RESEARCH.md`, `docs/PRIOR_ART.md` (incl. negative results and the search log), and `docs/IDEAS.md`. Much was already searched in the founding session (2026-11-04); that session's context is gone and these docs are the only record.
+3. Check `docs/EXPERIMENTS.md` for what has actually been tried on hardware.
+
+## Keep the record current (the user requires this)
+
+- New research finding → add to `docs/RESEARCH.md` with a confidence tag ([V] verified from primary source, [S] secondary/search summary, [K] prior knowledge, [?] open) and the URL in `docs/SOURCES.md`.
+- New searches (especially ones that found nothing) → `docs/PRIOR_ART.md` search log / negative results.
+- Every hardware test, including failures → `docs/EXPERIMENTS.md` with exact outputs/status words.
+- Decisions or answered user questions → append to `docs/DECISIONS.md` (dated, with reasoning).
+- Idea status changes → `docs/IDEAS.md`.
+- Update `README.md` status line when a phase completes.
+
+## Open inputs to ask the user for (if still unknown)
+
+iPhone model + iOS version (USB-C vs Lightning); Apple developer account free vs paid; Mac chip / Xcode / Docker; Nano S Plus firmware version. Record answers in `docs/EXPERIMENTS.md` → Environment.
+
+## Working notes
+
+- Expected environment: a local Claude Code session on the user's Mac (Xcode, `xcodebuild`, `xcrun devicectl`, Docker for Ledger builds). The iPhone's only port is used by the Ledger during tests → use Xcode wireless debugging ("Connect via network").
+- `snippets/` code is **untested** (written without a compiler); verify by building.
+- Ledger app builds: Ledger's dev-tools Docker image (`ghcr.io/ledgerhq/ledger-app-builder/ledger-app-dev-tools`), Nano S Plus = `BOLOS_SDK=$NANOSP_SDK`; check current Ledger developer docs for exact load commands.
+- Useful APDUs and formats: `docs/PROTOCOLS.md`.
+
+## Safety rules (non-negotiable)
+
+- Never ask for, log, print, or commit seeds, PINs, or passphrases. Addresses from a throwaway passphrase identity are fine.
+- Never install a custom CA on the Ledger (breaks Genuine Check). Never modify the Ledger OS.
+- Sideloaded Ledger apps: build from Ledger's public source with a minimal, reviewable diff; first tests behind a throwaway passphrase; any signature must be confirmed on the Ledger screen.
+- Testnets for any transaction signing until the user explicitly says otherwise.
