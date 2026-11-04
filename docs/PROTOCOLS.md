@@ -33,6 +33,7 @@ Ledger CLAs: `E0` app commands (ETH, BOLOS); `B0` SDK default commands; `E1` Bit
 | **Universal hello** — app name + version (handled by SDK for *any* app unless `HAVE_BOLOS_NO_DEFAULT_APDU`) [V] | `B0010000` | `01` + nameLen + name + verLen + version + flagsLen + flags + `9000` [K format] |
 | **SELECT OpenPGP applet** (OpenPGP app smoke test) | `00A4040006D27600012401` | `9000` (possibly with FCI data) [K] |
 | OpenPGP GET DATA: application ID | `00CA004F00` | AID bytes + `9000` [K] |
+| **OpenPGP button-wait test** (VERIFY PW1 by on-device confirm; after SELECT, in default Confirm-only PIN mode) | `EF20008100` | No reply until a button choice: Yes `9000`, No `6985` [V code] |
 | **ETH get address**, m/44'/60'/0'/0/0, **no** on-device display | `E002000015058000002C8000003C800000000000000000000000` | see §2.1 |
 | **ETH get address**, same path, **display + confirm on device** | `E002010015058000002C8000003C800000000000000000000000` | same, after button press (or `6985` on reject) |
 | Ledger "exit app" (default APDU) | `B0A70000` | app exits to dashboard [V INS exists] |
@@ -49,6 +50,19 @@ Response: pubKeyLen(1)=0x41 | uncompressed pubkey(65) | addrLen(1)=0x28 | addres
 ```
 
 Path m/44'/60'/0'/0/0 → `05 8000002C 8000003C 80000000 00000000 00000000` (Lc = 0x15).
+
+### 2.1a ETH sign transaction (`E0 04`) [V] (`app-ethereum/doc/apdu.md`)
+
+```
+E0 04 P1 P2 Lc data
+P1: 00 = first block, 80 = following blocks
+P2: 00 = process & start flow, 01 = store only, 02 = start flow (no data)
+First block: n | path[0..n-1] (u32 BE) | RLP chunk
+Next blocks: RLP chunk (at most 255 bytes of data per APDU)
+Response: v(1) | r(32) | s(32) | SW
+```
+
+The RLP is the unsigned transaction without v/r/s: legacy, Type 2 (EIP-1559) or Type 4 (EIP-7702). The Ledger stays silent during review, so this has the same CCID wait risk as `E0 02 01`.
 
 ### 2.2 BIP44 path encoding (general)
 

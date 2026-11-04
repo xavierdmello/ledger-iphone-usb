@@ -72,3 +72,31 @@ Xcode/free or paid Apple ID, AltStore/SideStore, EU marketplaces + web distribut
 - Reversible: delete sideloaded app, reinstall official from Ledger Live.
 - Sideloaded builds: public source + minimal diff + Ledger's Docker builder; test behind a throwaway passphrase first.
 - Never paste seeds/PINs/passphrases into chats, logs, issues or commits.
+
+### D13 — "Can't a stock Nano S Plus already act like a YubiKey? Is this the same thing?" (2026-11-04) → Different
+- The YubiKey-style feature is Ledger's official **Security Key** app (FIDO2/U2F). It proves identity to websites through the system WebAuthn flow. It uses separate P-256 keys, and it can't sign Ethereum transactions from the user's ETH account (RESEARCH §3.6).
+- This project needs a raw APDU pipe to the **Ethereum** app. CCID provides that; WebAuthn doesn't.
+- "Smart card" describes the USB wrapper only. The Ledger doesn't run card logic for ETH: `XfrBlock` payloads go straight to the app, and keys stay in the secure element (RESEARCH §3.7).
+- Still worth doing: installing Security Key and trying `webauthn.io` in iPhone Safari is a cheap, official-apps-only check that the phone powers and accepts the Ledger over USB. It doesn't test CCID.
+- Skepticism that stands: this route is unproven, and the SDK has no CCID time extensions, so button-press waits (and so signing) may time out (A4).
+
+### D14 — After reviewing `app-openpgp` (2026-11-04)
+- **Correction to D5/D7 and the README:** the ETH change isn't one line. WebUSB shares CCID's endpoints and must be disabled, and `DISABLE_OS_IO_STACK_USE = 1` is likely needed too (RESEARCH §3.8).
+- **Phase 1 also tests the button wait** with `EF20008100`. It uses the official app and a safe, reversible PIN session flag, so we learn about A4 before building anything.
+- **OpenPGP stays a test fixture only.** It can't reach the user's ETH keys. Its secp256k1 signing would be blind signing with a different key, so it isn't a substitute for Phase 2.
+
+### D15 — "Can we sign real transactions?" (2026-11-04) → Probably, unproven
+The user is interested in signing beyond the address goal, and pressed on whether this works at all.
+- **Common confusion:** OpenPGP can't sign from the ETH account. Our rebuilt **Ethereum app** is what would sign, using the same keys as the official one. That build doesn't exist yet.
+- **OpenPGP's limits aren't smart-card limits.** Key access, its "Signature" screen and data wipes come from that app's design. The CCID layer just hands APDU bytes to whichever app is open. Limits that are CCID's own: no time extensions, short APDUs, T=0 behavior.
+- **Flow:** iPhone fetches nonce and fees over RPC → builds the unsigned RLP → sends `E0 04` chunks (PROTOCOLS §2.1a) → Ledger shows it, user approves → returns `v`, `r`, `s` → iPhone assembles and broadcasts. The key stays on the Ledger.
+- **Order of difficulty:** plain ETH send, then message signing, then ERC-20 (needs signed token info), then contract calls (likely blind signing without Ledger's metadata). WalletConnect may let dApps use our app without changing other wallets; not researched.
+- **Rough estimates given to the user, assuming iOS accepts the reader. These are judgment, not measurements:** silent address ~90%, on-device address confirm ~65–75%, signing ~60–70%. The main risk is the button-wait timeout. Replace these with results from E1b and E2b.
+- **Even if it works, it's a proof of concept:** only our own app can use it, the Ledger shows "not genuine", there's one rebuilt app per chain, and Ledger Wallet may overwrite it.
+- **Skepticism that stands:** no public example of Ethereum signing over CCID was found, and a few old Ledger apps with the flag only show it was compiled in. Everything so far comes from reading code.
+
+### D16 — Practical notes from setup (2026-11-04)
+- **Computer use is view-only for Ledger Wallet.** The app grants it at read tier, and that shouldn't be worked around, so the user does all clicks there.
+- **Finding the app catalog:** the sidebar has only Home, Accounts, Swap, Earn, Discover and Card, so My Ledger is not there. The person icon at top right ("My Wallet") was the best guess; never confirmed by looking inside. The user managed to install OpenPGP.
+- **Plain-language project goal, for the user:** make a USB-only Nano S Plus work with an iPhone over a cable, first reading the ETH address, then signing. OpenPGP is only there to test the connection.
+- **Security Key test** (PLAN, optional check) is still available but optional.

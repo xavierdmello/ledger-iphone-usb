@@ -1,5 +1,8 @@
 // UNTESTED reference code. Mac-side CCID check with the same CryptoTokenKit calls the iOS app uses.
-// Run:  swift snippets/ccid-probe/mac_probe.swift [APDU_HEX ...]
+// Don't run with plain `swift`: without the smart-card entitlement the slot manager is nil (EXPERIMENTS E1a).
+// Run:  swiftc -o /tmp/mac_probe <copy of this file named main.swift>
+//       codesign -f -s - --entitlements app/LedgerProbe/LedgerProbe/LedgerProbe.entitlements /tmp/mac_probe
+//       /tmp/mac_probe [APDU_HEX ...]
 // Default APDUs: SELECT OpenPGP, then B0 01 (app name/version).
 // Ledger must be plugged into the Mac, unlocked, with a CCID-enabled app open (e.g. OpenPGP).
 

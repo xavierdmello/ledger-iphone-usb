@@ -2,11 +2,11 @@
 
 Connect a **USB-only Ledger** (Nano S Plus; also Nano S) to an **iPhone over a USB cable** — no Bluetooth, no jailbreak, no MFi chip.
 
-**Status (2026-11-04):** research done, plan agreed, no hardware experiments run yet. Next: Phase 1 of [`docs/PLAN.md`](docs/PLAN.md).
+**Status (2026-11-04):** research done, iOS probe app builds, Mac probe runs, no real device test has completed yet. See "Current status" in [`docs/PLAN.md`](docs/PLAN.md) for the next steps.
 
 ## The idea in one paragraph
 
-iOS has no generic USB API for apps, but since iOS 16 it lets apps send raw APDUs to **USB smart-card (CCID) readers** through CryptoTokenKit. Ledger apps define their own USB interfaces, and Ledger's SDK already ships a CCID class: one Makefile line (`ENABLE_USB_CCID = 1`) makes a Ledger app appear to the iPhone as a smart-card reader with a card inserted. The APDU bytes are identical to what Ledger Live sends over HID on a Mac — we swap the transport, not the protocol. Ledger's official **OpenPGP** app already does CCID, so the first test needs no build at all.
+iOS has no generic USB API for apps, but since iOS 16 it lets apps send raw APDUs to **USB smart-card (CCID) readers** through CryptoTokenKit. Ledger apps define their own USB interfaces, and Ledger's SDK already ships a CCID class: a few Makefile lines (`ENABLE_USB_CCID = 1` plus related flags, see `docs/RESEARCH.md` §3.8) make a Ledger app appear to the iPhone as a smart-card reader with a card inserted. The APDU bytes are identical to what Ledger Live sends over HID on a Mac — we swap the transport, not the protocol. Ledger's official **OpenPGP** app already does CCID, so the first test needs no build at all.
 
 ## Docs
 

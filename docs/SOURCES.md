@@ -86,3 +86,15 @@ Every external source used in the founding research session (2026-11-04). Tags: 
 - [—] btcpayserver/ledgerwebsocket: https://github.com/btcpayserver/ledgerwebsocket
 - [—] cake-tech/ledger-flutter-plus-plugins: https://github.com/cake-tech/ledger-flutter-plus-plugins
 - [—] btchip/ledger-android-library: https://github.com/btchip/ledger-android-library
+
+## Added 2026-11-04 (Security Key and CCID review)
+
+- [V] Ledger Security Key app: https://github.com/LedgerHQ/app-security-key
+- [S] Ledger developer docs, Security Key: https://developers.ledger.com/docs/ai-tools/hardware-security/security-key.md
+- [V] SDK current `lib_ccid/src/ccid_cmd.c`: https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/lib_ccid/src/ccid_cmd.c
+- [V] SDK current `lib_stusb/src/usbd_ledger_ccid.c`: https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/lib_stusb/src/usbd_ledger_ccid.c
+- [V] Ethereum app APDU spec: https://github.com/LedgerHQ/app-ethereum/blob/develop/doc/apdu.md
+- [V] OpenPGP app README (T=0 large-response note): https://github.com/LedgerHQ/app-openpgp
+- [V] OpenPGP app source, reviewed at `f3614ff`: https://github.com/LedgerHQ/app-openpgp
+- [V] PCSC issue on the Ledger empty-ATR bug: https://github.com/LudovicRousseau/PCSC/issues/237
+- [V] SDK `Makefile.standard_app`: https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/Makefile.standard_app

@@ -170,7 +170,7 @@ CURVE_APP_LOAD_PARAMS += bls12381g1
 APPNAME = "Ethereum"
 ```
 
-**The 0→1 change is a single line:** add `ENABLE_USB_CCID = 1` to the Ethereum app's Makefile and rebuild. HID, WebUSB and U2F stay, so it still works with Ledger Live on a Mac.
+**Correction (2026-11-04): the 0→1 change is probably three lines, not one** (§3.8). Add `ENABLE_USB_CCID = 1`, `DISABLE_STANDARD_WEBUSB = 1` and likely `DISABLE_OS_IO_STACK_USE = 1`. HID stays, so it should still work with Ledger Live on a Mac, but WebUSB goes away.
 
 ### 3.4 Same account regardless of which app binary (reasoning + verification)
 
@@ -204,6 +204,60 @@ APPNAME = "Ethereum"
   - No `U2F_PROXY_MAGIC` anywhere in `ledger-secure-sdk` or `app-ethereum`.
   - Consequence: WebAuthn sends a U2F_AUTHENTICATE APDU (CLA `00`, INS `02`) or CTAP2 CBOR, and the Ethereum app rejects it as an unknown command. **The stock app can't be reached through WebAuthn.**
   - A custom Ledger app could implement its own tunnel; parked (see `IDEAS.md`).
+
+### 3.6 The Security Key app is not the same thing as this project (2026-11-04)
+
+Prompted by reports that a stock Nano S Plus can act like a YubiKey. The reports are basically right, but they describe a different app and a different job.
+
+- **What it is:** Ledger's official `LedgerHQ/app-security-key`, a separate installable app that implements U2F and CTAP2 (FIDO2). Devices include `nanos+`. [V] (`README.md`, `ledger_app.toml`)
+- **Keys:** `CURVE_APP_LOAD_PARAMS = secp256r1`; paths `5722689'` and `5262163'` only. [V] (`Makefile`) The Ethereum app uses secp256k1 at `44'/60'`, so this app's OS allowlist excludes the ETH keys and it cannot produce an Ethereum account signature. [V for params; conclusion is reasoning]
+- **Protocol:** answers FIDO authentication requests only. The reachable iOS path is the system WebAuthn sheet (§2.3), which yields a FIDO assertion, not arbitrary APDUs. The old tunnel is gone (§3.5).
+- **Limits:** discoverable/resident credentials are disabled, so sites needing a true passwordless passkey won't work; the credential ID must be supplied. [V] (`README.md`)
+- **On iPhone:** no report found of it working or failing on a USB-C iPhone. Yubico's compatibility table says USB-C FIDO keys work in Safari, `SFSafariViewController` and `ASWebAuthenticationSession` on iPhone 15+, but only lists YubiKeys. [S] Treat Ledger + iPhone FIDO as unverified.
+- **Possible side route, not investigated:** a FIDO key could control a smart-contract account that verifies P-256 signatures. That would be a new account rather than the user's Ledger ETH account, and it doesn't meet the 0→1 definition. [K]
+
+### 3.7 Current-SDK CCID behavior, read from source (2026-11-04)
+
+- **Same app path:** `usbd_ledger_ccid.c` passes the `PC_to_RDR_XfrBlock` payload up as `OS_IO_PACKET_TYPE_USB_CCID_APDU`. The APDU is handed to the app without any card logic. [V]
+- **"Card" is always present:** `card_inserted = 1` at init, and the ATR is just `3B 00`. [V] (`ccid_cmd.c`) How iOS treats so minimal an ATR is unknown. [?]
+- **Limits:** T=0, short-APDU exchange, `dwMaxCCIDMessageLength` 271 (261 + 10). [V] Matches the ETH app's streaming of transactions in chunks of at most 255 bytes. [V] (`app-ethereum/doc/apdu.md`)
+- **No time extensions:** `CCID_SLOT_STATUS_CMD_TIME_EXTENSION_REQUESTED` is defined in `ccid_types.h`, and GitHub code search finds it nowhere else in the SDK. No WTX code in `ccid_cmd.c`, `ccid_transport.c` or `usbd_ledger_ccid.c`. [V] While waiting for a button press, the device is silent on CCID. This makes assumption A4 a concrete risk for signing.
+- **Large-response bug noted by Ledger:** the OpenPGP README reports a 246-byte T=0 response causing a host timeout, fixed by shrinking it to about 224 bytes. [V] ETH get-address (~109 bytes incl. SW) and signatures (65 + SW) are well below that. Long responses are worth watching.
+
+### 3.8 `LedgerHQ/app-openpgp` source review (2026-11-04, `master` at `f3614ff`, app 3.1.0)
+
+**What it is:** OpenPGP card spec 3.3 implementation. RSA up to 4096, ECDSA on secp256r1/secp256k1, EdDSA on Ed25519, ECDH on secp256r1/secp256k1/curve25519. Three key slots with sig, dec, aut and AES keys. Devices include `nanos+`. Developer-mode only by Ledger's choice (issue #145). [V]
+
+**USB facts that affect us** [V]
+- **WebUSB and CCID share endpoints** `0x83`/`0x03` (`usbd_ledger_webusb.c`, `usbd_ledger_ccid.c`). The app's Web UI README calls this a collision, and the app sets `DISABLE_STANDARD_WEBUSB = 1`. The ETH app leaves WebUSB on, so `ENABLE_USB_CCID = 1` alone would collide.
+- **`DISABLE_OS_IO_STACK_USE = 1`** is set here. Otherwise `Makefile.standard_app` defines `USE_OS_IO_STACK`, and the OS's USB stack is used. OpenPGP was the only `ENABLE_USB_CCID = 1` Makefile found by code search, so CCID very likely needs this flag. Inferred, not tested. [S]
+- U2F is also disabled here (`DISABLE_STANDARD_U2F = 1`), but its endpoints (`0x81`/`0x01`) don't collide, so it's probably optional.
+- **HID stays alive beside CCID.** The app's Python tools and Web UI use HID, so a Mac can use HID and iPhone CCID with the same build.
+- **USB PID doesn't change per app.** Nano S+ is `0x5000` (docs, issue #115, observed in E1a). Check the interface class (`0x0B`), not the PID, to tell if CCID is up.
+
+**Host side** [V]
+- Docs recommend macOS's bundled IFD CCID driver if the Ledger misbehaves with Apple's driver (`useIFDCCID`). This Mac's IFD list includes "Ledger Nano S Plus", and the setting is not enabled, so Apple's driver is the default.
+- iOS has no such switch as far as we know. [?] So a pass on Apple's Mac driver predicts iOS better than a pass on IFD. If only IFD works, treat that as a warning.
+- History: a firmware bug returned ATR length 0 for `3B 00` (`LudovicRousseau/PCSC#237`, issues #126/#127). The current SDK sends length 2. The docs show `pcsc_scan` reading `ATR: 3B 00`.
+
+**Protocol behavior** [V]
+- SELECT with the 6-byte AID `D27600012401` returns `9000`.
+- `gpg_dispatch` accepts only CLA `00` and `EF`, but `B0 01` still works because the SDK answers default APDUs before the app sees them (`os_io_legacy.c`; the app doesn't set `HAVE_BOLOS_NO_DEFAULT_APDU`).
+- Responses are split at 254 bytes including SW, with `61xx` + GET RESPONSE. Any other command drops the rest. Commands are short APDUs (255 bytes of data) with CLA `10` chaining. No extended APDUs. I/O buffer is 1512 bytes.
+- **Silent waits:** `sw = 0` becomes `IO_ASYNCH_REPLY`, and the reply is sent only after the on-device choice. No time-extension code in the app. New commands during a wait are refused (`ui_pending`, plus the SDK's reply-pending latch).
+
+**Safe button-wait test with the official app:** on a fresh install PIN mode is **Confirm only**, so `EF20008100` (VERIFY PW1 via pinpad CLA) shows "Confirm PIN / User 81", then replies `9000` (Yes) or `6985` (No). It's sent as a plain `XfrBlock`, like an ETH confirm. It needs no PIN value and uses no try counter. A pass only shows the session PIN flag set. This tests A4 before any custom build. gpg's normal PIN flow may go through a different CCID path, so gpg working doesn't prove this. [V code; untested on hardware]
+
+**Limits** [V]
+- Keys and settings are wiped on every app or OS update. Seed mode is on at startup, so seeded keys can be regenerated if the same parameters are used.
+- Host-entered PIN mode isn't supported via pinpad flow; factory PINs are `123456` / `12345678`. "Trust" mode is dangerous and shouldn't be used.
+- Slot changes aren't signaled to the host, and restores through HID require reopening the app.
+- Reported Nano S+ problems: freeze when the screensaver starts before PIN lock on firmware 1.4.0 (#132), and a restore that blanked the device (#160). Long or near-limit responses have caused host timeouts (#135).
+- Docs have no iOS content, and code search found no iOS mention. No evidence either way that iOS works.
+
+**Can it sign for Ethereum?** Not for the user's account.
+- `PATH_APP_LOAD_PARAMS = "2152157255'"` (`0x80475047'`), so `44'/60'` is off limits to the OS derivation call. Same seed, different keys.
+- It *can* make an unrelated secp256k1 key and sign a raw 32-byte digest with PSO:CDS (`r||s`, `gpg_sign`). A host could wrap that into a testnet transaction for a new address, working out the recovery ID and low-s itself. But the screen shows only "Signature", never the transaction, so it's **blind signing**. It's a possible demo only, doesn't meet D1, and is unsuitable for real funds. Untested.
 
 ---
 
@@ -376,7 +430,7 @@ Sources: `IronicDeGawd/EthOnline2026-Amulet/tools/fake-ledger/fake_nano_x.py` [V
 |---|---|---|
 | Q1 | Does iOS's CCID driver enumerate the Ledger's CCID interface (composite with HID/WebUSB)? | Phase 1 experiment |
 | Q2 | Is `com.apple.security.smartcard` required on iOS? Can a free Apple ID sign it? | Build/install with and without it |
-| Q3 | Does `TKSmartCard.transmit` time out while waiting for a Ledger button press? Does the Ledger CCID code send time extensions? | Get-address with on-device confirmation; read `lib_ccid` in the current SDK |
+| Q3 | Does `TKSmartCard.transmit` time out while waiting for a Ledger button press? The SDK sends no time extensions (§3.7), so the host's timeout decides | Get-address with on-device confirmation, wait 30 s and longer; if it fails, try adding time extensions in our build |
 | Q4 | Does iOS reshape APDUs (T=0 case-4 Le handling, `61xx`/`6Cxx`)? | Send case-4 APDUs with and without Le |
 | Q5 | Does iOS probe the "card" (e.g. a PIV SELECT) on insertion, or hold sessions? | Log every APDU the Ledger app receives |
 | Q6 | Does it work over Lightning + the powered USB 3 Camera Adapter? | Test if a Lightning iPhone is available |

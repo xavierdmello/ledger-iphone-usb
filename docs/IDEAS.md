@@ -53,7 +53,8 @@ The user asked for an exhaustive, "never say never" brainstorm. Nothing here is 
   - If iOS rejects: tweak `dwFeatures` (TPDU vs short vs extended APDU level), voltage/clock fields, protocols, or override VID/PID to mimic a known-good reader.
   - Same code later handles Stax/Flex over NFC via iOS 26 `createNFCSlot` (irrelevant for S Plus, which has no NFC).
   - Cost: one rebuild per chain (ETH, BTC, SOL…); "not genuine" warning; Ledger Live may "update" it back to official.
-- **A2. U2F/WebAuthn tunnel — WEAK.** Historical scramble-key tunnel (`hw-transport-webauthn`) is gone from the current SDK; stock ETH app rejects WebAuthn messages.
+- **A1b. Stock OpenPGP as a blind secp256k1 signer — DEMO ONLY.** New key, no transaction on screen, testnet only (RESEARCH §3.8).
+- **A2. U2F/WebAuthn tunnel — WEAK.** Not to be confused with Ledger's official Security Key app, which does FIDO login only (D13). Historical scramble-key tunnel (`hw-transport-webauthn`) is gone from the current SDK; stock ETH app rejects WebAuthn messages.
   - Revive by writing a custom tunnel in a Ledger app (credential ID = APDU, response in signature / extension output; batch several APDUs per ceremony to reduce sheets).
   - Native variant via `ASAuthorizationSecurityKeyPublicKeyCredentialProvider`.
   - Upside: only route with **no iOS app** (pure Safari page). Downside: system sheet per call.
