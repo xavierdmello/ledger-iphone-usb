@@ -121,10 +121,18 @@ The user says this Nano S Plus is a separate dev device, so the throwaway passph
 ### D18 — 0→1 achieved (2026-11-04)
 The done-criterion is met. With our patched Ethereum 1.23.0 (CCID on, WebUSB off) loaded on the dev Nano S Plus:
 - **E3:** iPhone reads the address silently over USB-C in 539 ms. **E3a:** same on the Mac before that.
-- **E4:** `E0020100` confirm flow — the Ledger showed the address, the user approved, and the reply (same address, `9000`) came back in 3058 ms, inside the limit. So D15's ~65–75% guess for confirm was right in practice, and the speed-press approach (D17) works for a two-screen review.
+- **E4:** `E0020100` confirm flow — the Ledger showed the address, the user approved, and the reply (same address, `9000`) came back in 3058 ms, inside the limit. One run can't validate D15's percentage, but it shows speed-pressing (D17) can work for this review.
 - **E5:** all four sources (official app, patched app on Mac, iPhone silent, iPhone confirmed) agree on `0xc45c…0E3D`.
 - **What's still unproven:** signing (`E0 04`, more screens to review inside the same ~5 s window) and everything past the proof of concept: the wait-limit fix (D17 options 1–2), real-app packaging, other chains.
 - **Revert path:** reinstall the official Ethereum app from Ledger Wallet; no custom CA was installed.
 
 ### D19 — Signing works end-to-end on the iPhone (2026-11-04)
-E6: the iPhone built a legacy EIP-155 Sepolia tx (0.069 ETH, user-chosen recipient), the Ledger reviewed and signed it over CCID in 4076 ms, and the phone broadcast it (`0x7af3119e…48c2`). No Mac in the loop. Lessons: (1) canonical RLP matters — nonce 0 as `00` gets the whole tx rejected; (2) app-ethereum's legacy v byte is `(chainId*2+35+recid) & 0xFF`, recover recid mod 256 (see `ui_common_sign_tx.c`); (3) the speed-press window fits a full tx review (~4.1–4.6 s used). Remaining blocker for real use: the ~5 s wait limit (D17).
+E6: the iPhone built a legacy EIP-155 Sepolia tx (0.069 ETH, user-chosen recipient), the Ledger reviewed and signed it over CCID in 4076 ms, and the phone broadcast it (`0x7af3119e…48c2`). No Mac in the loop. Lessons: (1) canonical RLP matters — nonce 0 as `00` gets the whole tx rejected; (2) app-ethereum's legacy v byte is `(chainId*2+35+recid) & 0xFF`, recover recid mod 256 (see `ui_common_sign_tx.c`); (3) a rushed tx review fit the window, with only about 0.4–0.9 s to spare (4.1–4.6 s used), which doesn't leave real time to read it. Remaining blocker for real use: the ~5 s wait limit (D17).
+
+### D20 — Review of commits 85e0a00, 6a47488 and 2c227d4 (2026-11-04)
+The user asked for a skeptical review of work by another agent (GLM).
+- **Verified:** Sepolia returns E6 (`0x7af3119e…48c2`) with sender `0xc45c…0E3D`, recipient `0x6b84…d88a`, 0.069 ETH, nonce 0, `v` 22310258, status success. Our RLP helpers rebuild the node's raw transaction exactly. Ledger's source confirms the truncated `v` byte. So E6's main claim holds. E6a's failed offline ecrecover remains unexplained, but the on-chain result for E6 outweighs it.
+- **Fixed in `ContentView.swift`:** balance display was wrong (for example 0.05 ETH printed as `0.784662528`) and balances above about 18.4 ETH made signing fail; nonce and balance used a hardcoded address instead of the device's; `v` accepted invalid recovery IDs 2 and 3; other buttons could run during a Ledger review; "+f" passed as hex and non-ASCII digits as amounts; a comment wrongly described a local stopwatch as a time-extension readout. Broadcast now also reports the sender returned by the node.
+- **Corrected in docs:** stale README status, an overclaim about D15's odds, and A4 marked as passing in E4 and E6. A4 is still false; those runs only finished inside the limit.
+- **Not fixed:** a transaction is still signed without first checking that the balance covers it; recipient addresses aren't checksum-checked. Both are acceptable for this testnet demo.
+- **Resolved:** the on-chain nonce was 4 because the user made more test transactions themself, and they report those worked. Only E6 was individually verified.

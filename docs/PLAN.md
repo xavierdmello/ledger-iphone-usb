@@ -22,13 +22,13 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 1. Done on Mac: reader works (E1), a 2.3 s press works (E1e), a long silent wait fails at about 5.1 s (E1b), and reopening OpenPGP recovers the connection (E1d). Test tool: `snippets/ccid-probe/mac_wait_test.swift`.
 2. Done on iPhone: E2a, E2, E2b. Free Personal Team builds expire after 7 days; rebuild if the app stops opening. Build with `-destination "platform=iOS,id=<udid>" -allowProvisioningUpdates -allowProvisioningDeviceRegistration`.
 3. Done: built, firmware-checked (1.7.0, target `33100004`) and sideloaded; no custom CA. The official Ethereum app can be restored any time from Ledger Wallet.
-4. Done (E3–E5): silent and device-confirmed address match the official app. Done (E6): iPhone signed and broadcast a Sepolia transfer (`0x7af3119e…48c2`, signed in 4076 ms). **Next:** attack the 5 s wait limit (time extensions vs. poll, D17), then the product track (D7).
+4. Done (E3–E5): silent and device-confirmed address match the official app. Done (E6): iPhone signed and broadcast a Sepolia transfer (`0x7af3119e…48c2`, signed in 4076 ms). The user sent more Sepolia test transactions that worked (on-chain nonce 4 at the 2026-11-04 review; details not individually logged). **Next:** attack the 5 s wait limit (time extensions vs. poll, D17), then the product track (D7).
 
 ## Inputs still needed from the user
 
 - [x] iPhone: iPhone 16 Plus, USB-C, iOS 27.0.1.
 - [x] Apple developer account: free (Personal Team) — and it worked without the `com.apple.security.smartcard` entitlement (E2a)
-- [x] Mac: Apple Silicon (M3 Pro), Xcode 27.2. Docker not installed, and not needed until Phase 2.
+- [x] Mac: Apple Silicon (M3 Pro), Xcode 27.2. Docker Desktop installed and running.
 - [x] Nano S Plus firmware version: 1.7.0 (target ID `33100004`)
 - [x] A USB-C ↔ USB-C **data** cable (confirmed by E2/E3/E4)
 - [x] Throwaway passphrase: not needed, this is a dedicated dev Ledger (D16a)

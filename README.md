@@ -2,7 +2,7 @@
 
 Connect a **USB-only Ledger** (Nano S Plus; also Nano S) to an **iPhone over a USB cable** — no Bluetooth, no jailbreak, no MFi chip.
 
-**Status (2026-11-04): 0→1 works.** An iPhone 16 Plus app reads the real ETH address from a Nano S Plus over a USB-C cable — silently in 539 ms, and confirmed on the Ledger's own screen in 3.1 s — matching the official app. No Bluetooth, jailbreak, adapter or paid developer account. Button presses must land within about 5 s, so confirms mean speed-pressing for now; testnet signing is next. See "Current status" in [`docs/PLAN.md`](docs/PLAN.md).
+**Status (2026-11-04): 0→1 works.** An iPhone 16 Plus app reads the real ETH address from a Nano S Plus over a USB-C cable — silently in 539 ms, and confirmed on the Ledger's own screen in 3.1 s — matching the official app. No Bluetooth, jailbreak, adapter or paid developer account. Button presses must land within about 5 s, so confirms and signing mean speed-pressing for now. The iPhone has also signed and broadcast a Sepolia test transfer (EXPERIMENTS E6). See "Current status" in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## The idea in one paragraph
 
