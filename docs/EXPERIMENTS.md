@@ -26,6 +26,8 @@ Record every hardware test here — including failures. Future decisions depend 
 - Tooling notes: put `/Applications/Docker.app/Contents/Resources/bin` on `PATH`, or Docker can't find its credential helper. `ledgerblue` 0.1.58 is in `build/ledger-venv` (system Python 3.9), installed with `--no-deps` plus `hidapi protobuf pycryptodomex ecdsa pillow python-gnupg websocket_client nfcpy intelhex python-u2flib-host`, because `pyobjc-core` wouldn't build.
 - 2026-11-04: LedgerProbe v2 installed on the iPhone (Personal Team `Z93LAQCBJR`; profile expires 2026-11-11; note: `-showBuildSettings` team differs from the identity-name ID — the cached profile holds the real team). Adds: editable recipient/amount; **5. Sign Sepolia transfer** — fetches nonce/gasPrice/balance from `ethereum-sepolia-rpc.publicnode.com`, builds a legacy EIP-155 RLP (chain 11155111, gas 21000), signs via one `E0 04` block, normalizes v; **6. Broadcast** — re-RLPs with v/r/s, `eth_sendRawTransaction`, shows an Etherscan link; plus a live `CCID waiting… X s` counter on every transmit. Builds and installs clean; untested on hardware.
 
+- 2026-11-04: OpenPGP `f3614ff` built against SDK v27.1.5 + `ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`: `make exit: 0`, `app.sha256` = `c2b6826d4679c8ca504d2dbfbac8948aa48a2b737a4b8eb3dfabbe103ada3857`. The patch sends a CCID time extension (`bStatus 0x80`, `bError 1`) each second while a command waits on the app, and queues a reply that lands mid-transfer. Not yet on hardware.
+
 ## Results
 
 Screenshot of E2a, E2 and E2b: `docs/evidence/2026-11-04-iphone-e2-e2b.png`.
