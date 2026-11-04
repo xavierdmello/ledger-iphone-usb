@@ -2,7 +2,7 @@
 
 Connect a **USB-only Ledger** (Nano S Plus; also Nano S) to an **iPhone over a USB cable** — no Bluetooth, no jailbreak, no MFi chip.
 
-**Status (2026-11-04):** research done, iOS probe app builds, Mac probe runs, no real device test has completed yet. See "Current status" in [`docs/PLAN.md`](docs/PLAN.md) for the next steps.
+**Status (2026-11-04):** Phase 1 complete. An iPhone 16 Plus app exchanges raw commands with a Nano S Plus over USB-C using Ledger's official OpenPGP app. Silent waits for a button fail at about 5 s. Phase 2 (our Ethereum app build) is next; see "Current status" in [`docs/PLAN.md`](docs/PLAN.md).
 
 ## The idea in one paragraph
 

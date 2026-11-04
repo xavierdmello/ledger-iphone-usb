@@ -100,3 +100,17 @@ The user is interested in signing beyond the address goal, and pressed on whethe
 - **Finding the app catalog:** the sidebar has only Home, Accounts, Swap, Earn, Discover and Card, so My Ledger is not there. The person icon at top right ("My Wallet") was the best guess; never confirmed by looking inside. The user managed to install OpenPGP.
 - **Plain-language project goal, for the user:** make a USB-only Nano S Plus work with an iPhone over a cable, first reading the ETH address, then signing. OpenPGP is only there to test the connection.
 - **Security Key test** (PLAN, optional check) is still available but optional.
+
+### D17 — First hardware results change the signing odds (2026-11-04)
+- **Good (E1):** on Apple's default Mac driver, OpenPGP appears as a reader and both test APDUs work.
+- **Bad (E1b):** a silent wait for a button failed after about 5.1 s with `TKErrorCodeCommunicationError` (-2). The Mac logs I checked showed nothing, so "this is a timeout" is an inference from the timing and the lack of time extensions. It hasn't been repeated, and no iPhone result exists.
+- **D15's odds are out of date.** Any flow that keeps one APDU open while the user reviews is now doubtful. Silent reads should be unaffected.
+- **Options if iOS does the same, preferred first:**
+  1. **Reply immediately, then poll:** the device answers "pending" at once, and the host polls until the user decides. No host timeout is involved. It needs changes to the app or SDK, including the reply-pending latch, so the diff is larger and needs security review.
+  2. **CCID time extensions from our build:** smaller in concept, but needs a periodic trigger during UI waits and depends on Apple's driver honoring them (unknown).
+  3. **`TKSmartCardUserInteractionForSecurePINVerification`:** it has settable timeouts and the descriptor advertises PIN support. Unexplored, and probably a poor fit for transaction approval.
+- **Order revised the same day:** try option 2 (time extensions) first, because it's the standard mechanism, it stays in the USB layer, and it can be tested in a rebuilt **OpenPGP** app without touching ETH keys. Keep polling as the fallback, since it doesn't depend on Apple's driver. Run the iPhone test first, in case iOS doesn't share the limit.
+- **User decision for 0→1:** speed-pressing through the Ledger's screens inside the timeout is acceptable for the proof of concept, using test ETH only. The timeout fix can wait until after 0→1, and it's still required before real funds or daily use. The confirm test should run on the address first, since it has fewer screens.
+- **iPhone result (E2a, E2, E2b):** the reader works on iOS 27.0.1 with a free account and no entitlement, which answers A1 and A2. The limit matches the Mac: Yes at 3483 ms worked, and silence failed at 5082 ms with the same error.
+- **Follow-ups (E1c–E1e):** after the timeout, the Mac couldn't open a new session until OpenPGP was reopened, so a real app needs a recovery path. A press at 2.3 s returned `6985`, so button replies work and the failure is about the length of the wait.
+- The "about three Makefile lines" estimate only covers silent address reads now. Confirming or signing probably needs code changes too.

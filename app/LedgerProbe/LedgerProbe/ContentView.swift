@@ -17,6 +17,9 @@ struct ContentView: View {
             Button("2. Probe (SELECT OpenPGP + app version)") {
                 Task { await send(["00A4040006D27600012401", "B0010000"]) }
             }
+            Button("Button-wait test (OpenPGP): Confirm PIN, then choose No") {
+                Task { await send(["00A4040006D27600012401", "EF20008100"]) }
+            }
             Button("3. ETH address m/44'/60'/0'/0/0 (silent)") {
                 Task { await send(["E002000015058000002C8000003C800000000000000000000000"]) }
             }
@@ -59,9 +62,17 @@ struct ContentView: View {
             defer { card.endSession() }
             for apdu in apdus {
                 let start = Date()
-                let resp = try await card.transmit(Data(hex: apdu))
+                say("> \(apdu)")
+                let resp: Data
+                do {
+                    resp = try await card.transmit(Data(hex: apdu))
+                } catch {
+                    let ms = Int(Date().timeIntervalSince(start) * 1000)
+                    say("TRANSMIT ERROR after \(ms) ms: \(error)")
+                    return
+                }
                 let ms = Int(Date().timeIntervalSince(start) * 1000)
-                say("> \(apdu)\n< \(resp.hex)  (\(ms) ms)")
+                say("< \(resp.hex)  (\(ms) ms)")
                 if apdu.hasPrefix("E002"), let addr = Self.ethAddress(from: resp) { say("  address: 0x\(addr)") }
             }
         } catch {

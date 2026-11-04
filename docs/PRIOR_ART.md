@@ -48,6 +48,7 @@ What already exists (and what provably didn't turn up), so nobody repeats the sa
 - Web: no evidence of DriverKit/USB HID APIs for iPhone in iOS 26/27; no working Nano S/S Plus ↔ iPhone bridge reports (one third-party article says S/S Plus are simply incompatible with iOS).
 - libccid (`LudovicRousseau/CCID`) supported-readers list: lookup was inconclusive (fetch paths failed) — whether Ledger devices are listed is **unknown**.
 
+- Greenfield check (2026-11-04): four web searches (Nano S Plus + iPhone USB-C; Ledger + CCID/CryptoTokenKit; hardware wallet + USB-C iPhone + CCID; Nano S Plus adapter/bridge) and GitHub searches found no public Ledger-over-CCID-on-iOS project. GitHub: `TKSmartCard ledger language:swift` 0 hits; `ledger ccid ios`, `ledger iphone usb` and `ledger nano s plus ios` repos 0 hits; `ENABLE_USB_CCID app-ethereum` 0 hits. Ledger's store page lists the Nano S Plus as having no iOS support. Absence of evidence only: Reddit, X, Discord and private work weren't directly searched.
 - `LedgerHQ/app-openpgp` on iOS (2026-11-04): its docs have no iOS content, and GitHub code search for iOS/iPhone/TKSmartCard in the repo returned nothing. Code search for `"ENABLE_USB_CCID = 1" filename:Makefile` returned only this app.
 - Ledger Security Key app on iPhone (2026-11-04): web searches found no report of a Nano S Plus working or failing as a FIDO key on a USB-C iPhone. The app's README doesn't mention iOS.
 

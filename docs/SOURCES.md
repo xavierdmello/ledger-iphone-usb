@@ -98,3 +98,7 @@ Every external source used in the founding research session (2026-11-04). Tags: 
 - [V] OpenPGP app source, reviewed at `f3614ff`: https://github.com/LedgerHQ/app-openpgp
 - [V] PCSC issue on the Ledger empty-ATR bug: https://github.com/LudovicRousseau/PCSC/issues/237
 - [V] SDK `Makefile.standard_app`: https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/Makefile.standard_app
+- [V] Ethereum app repo: https://github.com/LedgerHQ/app-ethereum
+- [S] Ledger VS Code extension docs (sideloading): https://developers.ledger.com/docs/device-app/beginner/vscode-extension
+- [S] Ledger embedded tools docs (unsigned apps, developer certificate): https://developers.ledger.com/docs/device-app/develop/tools
+- [S] Community Nano S Plus sideload guide: https://github.com/MudwoodLabs/radiant-ledger-guide

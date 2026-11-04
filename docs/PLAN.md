@@ -10,7 +10,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ## Current status (last updated 2026-11-04) — start here if picking this up cold
 
-**Where we are:** Phase 1, no real hardware test has passed or failed yet. Work is on branch `phase1/ios-probe-app`; check `git status` for what's committed.
+**Where we are: Phase 1 complete, Phase 2 next.** An iPhone 16 Plus app sees the Ledger as a reader and exchanges raw APDUs over direct USB-C, on a free Apple account with no entitlement (E2a, E2). **Button presses work inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b).** For 0→1 we speed-press with test ETH (D17). Real use needs time extensions or polling. Work is on branch `phase1/ios-probe-app`; check `git status` for what's committed.
 
 **Done**
 - iOS probe app at `app/LedgerProbe`, builds unsigned for device on Xcode 27.2.
@@ -19,12 +19,10 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 - Mac: Xcode 27.2, first-launch finished, Ledger Wallet (the renamed Ledger Live) installed. OpenPGP installed on the Ledger (per user). iPhone 16 Plus paired with Xcode.
 
 **Next steps, in order**
-1. User opens OpenPGP on the Ledger, plugged into the Mac and unlocked. Run the signed Mac probe (E1), then the button wait `EF20008100` (E1b).
-2. User finishes iPhone setup: Apple ID in Xcode, Apple Development certificate, Developer Mode, Wi-Fi connection. Xcode currently lists the phone as unavailable, and there are no signing identities.
-3. Add the button-wait test to the iOS app (the user said "not yet" on 2026-11-04, so it's held until this step), sign, install, run E2 and E2b with the Ledger on the iPhone.
-4. Install Docker only if step 3 works, then Phase 2. Then a testnet ETH send (`docs/DECISIONS.md` D15).
-
-**Don't install Docker yet.** It's only for Phase 2.
+1. Done on Mac: reader works (E1), a 2.3 s press works (E1e), a long silent wait fails at about 5.1 s (E1b), and reopening OpenPGP recovers the connection (E1d). Test tool: `snippets/ccid-probe/mac_wait_test.swift`.
+2. Done on iPhone: E2a, E2, E2b. Free Personal Team builds expire after 7 days; rebuild if the app stops opening. Build with `-destination "platform=iOS,id=<udid>" -allowProvisioningUpdates -allowProvisioningDeviceRegistration`.
+3. **Next:** user installs Docker. Then record the reference address with the official ETH app and start Phase 2: tagged `app-ethereum` release + the Makefile flags, no custom CA.
+4. Silent address (`E0 02 00`), then speed-pressed confirm (`E0 02 01`), then a testnet ETH send (D15, D17).
 
 ## Inputs still needed from the user
 
@@ -86,7 +84,7 @@ Install Ledger's official **Security Key** app, plug the Ledger into the iPhone,
 | 1 | iOS's CCID driver accepts the Ledger's CCID interface (composite device) | iOS 16+ supports class-compliant readers; Ledger descriptor is standard (class 0x0B, T=0, short-APDU level) | No slot appears → tweak descriptor / VID-PID impersonation → translator dongle | Phase 1 step 4 |
 | 2 | Our app may use the API (`TKSmartCardSlotManager.default` non-nil) | Yubico SDK + shipping wallets use `com.apple.security.smartcard` on USB-C iPhones | nil → entitlement issue; sources conflict; free Apple ID may not sign it → paid account | Phase 1 step 3 |
 | 3 | APDUs pass through unmodified | APDU-level reader; Ledger APDUs ≤255 bytes | T=0 case-4 Le handling / `61xx`/`6Cxx` weirdness | Phase 2 step 3 (with/without Le) |
-| 4 | Waiting for a button press doesn't time out | Unknown, and a real risk: the current SDK sends no CCID time extensions (RESEARCH §3.7), so the host's timeout decides | Display/confirm requests fail → add time extensions in our build, or find another transport. Would block signing | Phase 2 step 3 (wait 30 s and longer before pressing) |
+| 4 | Waiting for a button press doesn't time out | **False: fails at about 5.1 s on Mac and iPhone (E1b, E2b).** The SDK sends no CCID time extensions (RESEARCH §3.7) | Speed-press for 0→1. For real use, add time extensions in our build or reply immediately and poll (D17) | Test the device-side change in a rebuilt OpenPGP app |
 | 5 | iOS's smart-card subsystem doesn't interfere | Unverified | Auto-probe APDUs / session contention | Log all traffic |
 | 6 | Re-enumeration when switching Ledger apps is handled | Unverified | Slot disappears/reappears; app must observe `slotNames` | Plug on dashboard, then open app |
 | 7 | Power + cable OK | USB-C iPhones supply ≥100 mA easily | Charge-only cable; Lightning needs powered adapter | Use a data cable |

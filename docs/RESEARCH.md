@@ -111,6 +111,7 @@ Full URLs are in [`SOURCES.md`](SOURCES.md); GitHub prior art and the raw search
 - **Sideloading** (loading apps not signed by Ledger) is possible **only on Nano S and Nano S Plus**; not on Nano X, Stax or Flex. [S] (Ledger developer docs)
   - You enter the PIN for each unsigned app install. [S]
   - Opening an unsigned app shows a "not genuine" warning. [K]
+- **Rechecked 2026-11-04:** `LedgerHQ/app-ethereum` is public, Apache-2.0, default branch `master`, and lists `nanos+`. Ledger's VS Code extension docs offer "Load app on device" and say sideloading doesn't work on Nano X. [S] A community Nano S Plus guide describes "Allow unsafe manager" and "unverified source" prompts, and checking the on-device hash against `app.sha256`. [S]
 - **Custom developer CA** (`python3 -m ledgerblue.setupCustomCA`) avoids PIN re-entry, **but a device with a custom CA fails the Ledger Genuine Check**, which Ledger Live requires to install apps. **Do not install a custom CA.** [S]
 - **Tooling:**
   - Build: Ledger's app-builder Docker image (`ghcr.io/ledgerhq/ledger-app-builder/ledger-app-dev-tools`), building with `BOLOS_SDK=$NANOSP_SDK` for the Nano S Plus. [K]
