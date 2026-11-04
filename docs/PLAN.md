@@ -1,6 +1,6 @@
 # 0→1 plan: iPhone ↔ Ledger Nano S Plus over USB
 
-**Done when:** an app on the iPhone fetches the ETH address for `m/44'/60'/0'/0/0` from the Nano S Plus **over a USB cable**, the Ledger screen confirms it, and it **matches** the address the official app shows on the Mac.
+**Done when:** an app on the iPhone fetches the ETH address for `m/44'/60'/0'/0/0` from the Nano S Plus **over a USB cable**, the Ledger screen confirms it, and it **matches** the address the official app shows on the Mac. **Met 2026-11-04 (E3–E5).**
 
 **Approach in one sentence:** we swap the transport, not the protocol — the Ledger app exposes a USB **smart-card (CCID)** interface, iOS's built-in CCID support (CryptoTokenKit, iOS 16+) hands our app a raw APDU pipe, and the APDU bytes are identical to what Ledger Live sends over HID on a Mac.
 
@@ -10,7 +10,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ## Current status (last updated 2026-11-04) — start here if picking this up cold
 
-**Where we are: Phase 1 complete, Phase 2 next.** An iPhone 16 Plus app sees the Ledger as a reader and exchanges raw APDUs over direct USB-C, on a free Apple account with no entitlement (E2a, E2). **Button presses work inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b).** For 0→1 we speed-press with test ETH (D17). Real use needs time extensions or polling. Work is on branch `phase1/ios-probe-app`; check `git status` for what's committed.
+**Where we are: 0→1 complete (2026-11-04).** An iPhone 16 Plus app reads the real ETH address from the Nano S Plus over direct USB-C on a free Apple account with no entitlement — silently in 539 ms (E3) and confirmed on the Ledger screen in 3.1 s (E4) — matching the official app (E5). This runs our patched Ethereum 1.23.0 build (`ledger/app-ethereum-1.23.0-ccid.patch`); firmware 1.7.0 accepted the load, no custom CA. **Button presses must land inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b), so confirms currently mean speed-pressing (D17).** Real use needs time extensions or polling. Next: testnet signing, then the 5 s limit. Work is on branch `phase1/ios-probe-app`.
 
 **Done**
 - iOS probe app at `app/LedgerProbe`, builds unsigned for device on Xcode 27.2.
@@ -21,17 +21,17 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 **Next steps, in order**
 1. Done on Mac: reader works (E1), a 2.3 s press works (E1e), a long silent wait fails at about 5.1 s (E1b), and reopening OpenPGP recovers the connection (E1d). Test tool: `snippets/ccid-probe/mac_wait_test.swift`.
 2. Done on iPhone: E2a, E2, E2b. Free Personal Team builds expire after 7 days; rebuild if the app stops opening. Build with `-destination "platform=iOS,id=<udid>" -allowProvisioningUpdates -allowProvisioningDeviceRegistration`.
-3. **Next:** user installs Docker. Then record the reference address with the official ETH app and start Phase 2: tagged `app-ethereum` release + the Makefile flags, no custom CA.
-4. Silent address (`E0 02 00`), then speed-pressed confirm (`E0 02 01`), then a testnet ETH send (D15, D17).
+3. Done: built, firmware-checked (1.7.0, target `33100004`) and sideloaded; no custom CA. The official Ethereum app can be restored any time from Ledger Wallet.
+4. Done (E3–E5): silent and device-confirmed address match the official app. **Next:** sign a Sepolia transfer end-to-end (`E0 04`, D15, D17), then attack the 5 s wait limit (time extensions vs. poll).
 
 ## Inputs still needed from the user
 
-- [x] iPhone model: iPhone 16 Plus, USB-C. Exact iOS version still needed.
-- [ ] Apple developer account: free (Personal Team) or paid ($99/yr) — matters for the `com.apple.security.smartcard` entitlement
+- [x] iPhone: iPhone 16 Plus, USB-C, iOS 27.0.1.
+- [x] Apple developer account: free (Personal Team) — and it worked without the `com.apple.security.smartcard` entitlement (E2a)
 - [x] Mac: Apple Silicon (M3 Pro), Xcode 27.2. Docker not installed, and not needed until Phase 2.
-- [ ] Nano S Plus firmware version (device: Settings → About)
-- [ ] A USB-C ↔ USB-C **data** cable (not charge-only)
-- [ ] Throwaway BIP39 passphrase identity for testing (recommended, see D12)
+- [x] Nano S Plus firmware version: 1.7.0 (target ID `33100004`)
+- [x] A USB-C ↔ USB-C **data** cable (confirmed by E2/E3/E4)
+- [x] Throwaway passphrase: not needed, this is a dedicated dev Ledger (D16a)
 
 ## What changes vs. normal Mac use
 

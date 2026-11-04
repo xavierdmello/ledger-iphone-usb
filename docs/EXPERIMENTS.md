@@ -11,15 +11,19 @@ Record every hardware test here — including failures. Future decisions depend 
 | iPhone model / iOS version | iPhone 16 Plus (USB-C), iOS 27.0.1, Developer Mode on, paired |
 | Apple developer account | Free (Personal Team) |
 | Mac (chip, macOS, Xcode version) | Apple M3 Pro, macOS 27.0, Xcode 27.2, `xcode-select` set to Xcode, first-launch done. Ledger Wallet (renamed Ledger Live) installed. Docker and `pyscard` not installed; no code-signing identities yet (2026-11-04) |
-| Ledger Nano S Plus firmware | ? |
-| OpenPGP app version | Installed per user (version ?). Latest source reviewed is 3.1.0, marked unreleased |
-| Cable | USB-C ↔ USB-C data cable ? |
+| Ledger Nano S Plus firmware | 1.7.0, target ID `33100004` |
+| OpenPGP app version | 3.1.0 (installed per user; probe `B0` reply decodes to app `OpenPGP` version `3.1.0`) |
+| Reference ETH address, `m/44'/60'/0'/0/0` (dev Ledger, official ETH app, Ledger Wallet Receive, per user) | `0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D` |
+| Cable | USB-C ↔ USB-C data cable, confirmed by E2/E3/E4 |
 
 ## Build checks (no hardware)
 
 - 2026-11-04: `snippets/ccid-probe/mac_probe.swift` and `ContentView.swift` (iOS 16 target) pass `swiftc -typecheck` with no errors. Neither has been run.
 - 2026-11-04: `app/LedgerProbe` builds for `iphoneos` arm64 with `CODE_SIGNING_ALLOWED=NO` (`BUILD SUCCEEDED`). Rebuilt on Xcode 27.2 / iOS 27.2 SDK with the same result. Unsigned, so the `com.apple.security.smartcard` entitlement (assumption A2) is still untested.
 - 2026-11-04: signed device build with the free Personal Team: `BUILD SUCCEEDED`, but **`com.apple.security.smartcard` was silently left out**. It's in our `.entitlements` file but absent from the `.xcent`, the signed app and the provisioning profile. The first install failed with CoreDevice error 4016 because the phone wasn't reachable. Whether iOS needs this entitlement is untested (A2): look for a nil slot manager on the first run.
+
+- 2026-11-04: Ethereum app `1.23.0` (`e7cae3d`) + `ledger/app-ethereum-1.23.0-ccid.patch`, built with `ledger-app-dev-tools:latest`, SDK v27.1.5, Nano S Plus target: `make exit: 0`. The ELF has `USBD_LEDGER_CCID_*` and `LEDGER_CCID_Bulk_descriptor`, and no WebUSB symbols. `app.sha256` = `c270119e0e55b230adfa88f4e348578b15adafe14737faaf812622753821c213`. Load target: `--targetId 0x33100004 --apiLevel 27 --delete`. Loaded on hardware 2026-11-04: firmware 1.7.0 accepted it; the loader reported "Broken certificate chain", expected for a user-loaded build (no custom CA installed). E3/E3a/E4 ran this build.
+- Tooling notes: put `/Applications/Docker.app/Contents/Resources/bin` on `PATH`, or Docker can't find its credential helper. `ledgerblue` 0.1.58 is in `build/ledger-venv` (system Python 3.9), installed with `--no-deps` plus `hidapi protobuf pycryptodomex ecdsa pillow python-gnupg websocket_client nfcpy intelhex python-u2flib-host`, because `pyobjc-core` wouldn't build.
 
 ## Results
 
@@ -38,7 +42,7 @@ Screenshot of E2a, E2 and E2b: `docs/evidence/2026-11-04-iphone-e2-e2b.png`.
 | E2 | 2026-11-04 | P1.4 iPhone probe | Same setup as E2a | Probe | `00A4040006D27600012401` → `9000` (7 ms). `B0010000` → `01074F70656E50475005332E312E3001029000` (4 ms) | A1, A2, A3 (basic), A7 | **PASS. Raw commands work between an iPhone app and a Ledger over USB-C, byte-identical to the Mac reply** |
 | E2b | 2026-11-04 | P1 button wait, iPhone | Same setup as E2a | SELECT + `EF20008100` twice: first a quick Yes, then no press | Quick Yes: `9000` after 3483 ms. No press: `TRANSMIT ERROR after 5082 ms: Error Domain=CryptoTokenKit Code=-2` | A4 | **Same limit as Mac: a press inside it works, and silence fails at about 5.1 s.** Consistent on both platforms, so very likely a system limit |
 | E2c | 2026-11-04 | P1 repeat runs and ETH commands on OpenPGP, iPhone | Same setup as E2a | Reopened OpenPGP, repeated tests, tapped both ETH address buttons | Probe OK. `EF20008100`: Yes `9000` (1428 ms), No `6985` (1755 ms, 1425 ms). `E002...` silent and confirm both `6E00` (6 ms, 4 ms) | A1, A4 | **As expected.** Recovery works on iPhone, and OpenPGP rejects Ethereum commands because of their CLA |
-| E2 | | P1.4 iPhone probe | OpenPGP app, iPhone | Probe | | A1, A2, A5, A7 | |
-| E3 | | P2.3 silent get-address | ETH+CCID build | `E0020000…` | | A3, A8 | |
-| E4 | | P2.3 confirm get-address | ETH+CCID build | `E0020100…`, wait 30 s | | A4 | |
-| E5 | | P2.4 address match | Mac official vs iPhone | compare | | done-criterion | |
+| E3a | 2026-11-04 | P2 silent address, Mac | Patched Ethereum 1.23.0 sideloaded, Mac, Apple's default driver, ad-hoc-signed probe | `B0010000`, then `E0 02 00` at `m/44'/60'/0'/0/0` | Interfaces HID + class `0x0B`, ATR `3B00`. App `Ethereum 1.23.0`. Address `0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D`, SW `9000` | A3, A8 | **PASS. Matches the reference address from the official app** |
+| E3 | 2026-11-04 | P2.3 silent get-address, iPhone | iPhone 16 Plus, iOS 27.0.1, direct USB-C, patched Ethereum 1.23.0, free Apple account | `E0 02 00` at `m/44'/60'/0'/0/0` | `address: 0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D`, SW `9000`, 539 ms. A first attempt said `no readers`, then the reader appeared. Screenshot: `docs/evidence/2026-11-04-iphone-e3-eth-address.png` | A3, A8 | **PASS. Matches the official-app reference address** |
+| E4 | 2026-11-04 | P2.3 confirm get-address, iPhone | Same setup as E3 (patched Ethereum 1.23.0, iPhone 16 Plus, direct USB-C) | `E0 02 01` at `m/44'/60'/0'/0/0`; address shown on the Ledger screen, user pressed through and approved | `address: 0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D`, SW `9000`, 3058 ms (silent read in the same run: 539 ms). Screenshot: `docs/evidence/2026-11-04-iphone-e4-eth-address-confirm.png` | A4 | **PASS. Device-confirmed address returned well inside the ~5 s limit (D17 speed-press)** |
+| E5 | 2026-11-04 | P2.4 address match | Official app via Ledger Wallet on Mac (reference) vs patched app on Mac (E3a) vs iPhone silent (E3) and confirmed (E4) | compare | All four `0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D` | done-criterion | **PASS. 0→1 done-criterion met in full** |

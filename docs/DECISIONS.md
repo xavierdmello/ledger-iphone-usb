@@ -101,6 +101,9 @@ The user is interested in signing beyond the address goal, and pressed on whethe
 - **Plain-language project goal, for the user:** make a USB-only Nano S Plus work with an iPhone over a cable, first reading the ETH address, then signing. OpenPGP is only there to test the connection.
 - **Security Key test** (PLAN, optional check) is still available but optional.
 
+### D16a — Dedicated dev Ledger (2026-11-04)
+The user says this Nano S Plus is a separate dev device, so the throwaway passphrase is unnecessary. This assumes its seed isn't shared with a wallet holding real funds. Testnet-only signing and the other D12 rules still apply.
+
 ### D17 — First hardware results change the signing odds (2026-11-04)
 - **Good (E1):** on Apple's default Mac driver, OpenPGP appears as a reader and both test APDUs work.
 - **Bad (E1b):** a silent wait for a button failed after about 5.1 s with `TKErrorCodeCommunicationError` (-2). The Mac logs I checked showed nothing, so "this is a timeout" is an inference from the timing and the lack of time extensions. It hasn't been repeated, and no iPhone result exists.
@@ -114,3 +117,11 @@ The user is interested in signing beyond the address goal, and pressed on whethe
 - **iPhone result (E2a, E2, E2b):** the reader works on iOS 27.0.1 with a free account and no entitlement, which answers A1 and A2. The limit matches the Mac: Yes at 3483 ms worked, and silence failed at 5082 ms with the same error.
 - **Follow-ups (E1c–E1e):** after the timeout, the Mac couldn't open a new session until OpenPGP was reopened, so a real app needs a recovery path. A press at 2.3 s returned `6985`, so button replies work and the failure is about the length of the wait.
 - The "about three Makefile lines" estimate only covers silent address reads now. Confirming or signing probably needs code changes too.
+
+### D18 — 0→1 achieved (2026-11-04)
+The done-criterion is met. With our patched Ethereum 1.23.0 (CCID on, WebUSB off) loaded on the dev Nano S Plus:
+- **E3:** iPhone reads the address silently over USB-C in 539 ms. **E3a:** same on the Mac before that.
+- **E4:** `E0020100` confirm flow — the Ledger showed the address, the user approved, and the reply (same address, `9000`) came back in 3058 ms, inside the limit. So D15's ~65–75% guess for confirm was right in practice, and the speed-press approach (D17) works for a two-screen review.
+- **E5:** all four sources (official app, patched app on Mac, iPhone silent, iPhone confirmed) agree on `0xc45c…0E3D`.
+- **What's still unproven:** signing (`E0 04`, more screens to review inside the same ~5 s window) and everything past the proof of concept: the wait-limit fix (D17 options 1–2), real-app packaging, other chains.
+- **Revert path:** reinstall the official Ethereum app from Ledger Wallet; no custom CA was installed.
