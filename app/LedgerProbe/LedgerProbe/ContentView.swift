@@ -1,15 +1,42 @@
-// UNTESTED reference code (written without a compiler in the research session).
-// Drop into a new SwiftUI iOS app (deployment target iOS 16+).
-// Entitlements file: add <key>com.apple.security.smartcard</key><true/> (see docs/RESEARCH.md §2.1 — may or may not be required).
-//
-// Usage: open an app on the Ledger that exposes CCID (Phase 1: Ledger's OpenPGP app;
-// Phase 2: ETH app rebuilt with ENABLE_USB_CCID = 1), plug into the iPhone, tap a button.
+// LedgerProbe — iOS CCID probe for the ledger-ios-usb experiments (E2/E3/E4 ran this app).
+// Buttons 5/6: build a legacy EIP-155 Sepolia transfer (editable recipient/amount, auto
+// nonce/gasPrice/balance via public RPC), sign it on the Ledger (E0 04, PROTOCOLS §2.1a),
+// then broadcast it. The "CCID waiting… X s" counter is the live time-extension readout.
+// Docs: docs/PLAN.md, docs/EXPERIMENTS.md, docs/PROTOCOLS.md.
 
 import SwiftUI
 import CryptoTokenKit
 
 struct ContentView: View {
     @State private var log = ""
+    @State private var recipient = "0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D"
+    @State private var amount = "0.1"
+    @State private var busy = false
+    @State private var waitingStart: Date?
+    @State private var signed: SignedTx?
+    @State private var txHash: String?
+
+    static let myAddress = "0xc45c38f6185080E1DCcf3B75bcd015dB93CF0E3D".lowercased()
+    static let chainId: UInt64 = 11155111  // Sepolia
+    static let gasLimit: UInt64 = 21000
+    static let rpcURL = URL(string: "https://ethereum-sepolia-rpc.publicnode.com")!
+    static let pathBytes: [UInt8] = [0x05,
+        0x80,0x00,0x00,0x2C,  // 44'
+        0x80,0x00,0x00,0x3C,  // 60'
+        0x80,0x00,0x00,0x00,  // 0'
+        0x00,0x00,0x00,0x00,  // 0
+        0x00,0x00,0x00,0x00]  // 0
+
+    struct SignedTx {
+        let nonce: UInt64, gasPrice: UInt64, gasLimit: UInt64
+        let to: [UInt8], value: [UInt8]
+        let v: UInt64, r: [UInt8], s: [UInt8]
+        var rawHex: String {
+            let items = [ContentView.minimal(nonce), ContentView.minimal(gasPrice), ContentView.minimal(gasLimit),
+                         to, value, [], ContentView.minimal(v), r, s]
+            return ContentView.hex(ContentView.rlpList(items))
+        }
+    }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
@@ -26,7 +53,38 @@ struct ContentView: View {
             Button("4. ETH address (confirm on device)") {
                 Task { await send(["E002010015058000002C8000003C800000000000000000000000"]) }
             }
-            Button("Clear") { log = "" }
+
+            Divider()
+            Text("Sepolia transfer · legacy EIP-155 · gas 21000 · nonce/fees auto")
+                .font(.footnote).foregroundColor(.secondary)
+            TextField("Recipient 0x…", text: $recipient)
+                .font(.system(.footnote, design: .monospaced))
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            TextField("Amount in ETH", text: $amount)
+                .font(.system(.footnote, design: .monospaced))
+                .textFieldStyle(.roundedBorder)
+                .textInputAutocapitalization(.never)
+                .autocorrectionDisabled()
+            Button("5. Sign Sepolia transfer (confirm on device)") {
+                Task { await signSepolia() }
+            }
+            Button("6. Broadcast last signed tx") {
+                Task { await broadcast() }
+            }
+            if let txHash {
+                Link("tx on sepolia.etherscan.io", destination: URL(string: "https://sepolia.etherscan.io/tx/\(txHash)")!)
+            }
+            if waitingStart != nil {
+                TimelineView(.periodic(from: .now, by: 0.1)) { tl in
+                    if let ws = waitingStart {
+                        Text(String(format: "CCID waiting… %.1f s", tl.date.timeIntervalSince(ws)))
+                            .font(.footnote.monospacedDigit()).foregroundColor(.orange)
+                    }
+                }
+            }
+            Button("Clear") { log = ""; signed = nil; txHash = nil }
             ScrollView {
                 Text(log)
                     .font(.system(.footnote, design: .monospaced))
@@ -63,14 +121,17 @@ struct ContentView: View {
             for apdu in apdus {
                 let start = Date()
                 say("> \(apdu)")
+                waitingStart = start
                 let resp: Data
                 do {
                     resp = try await card.transmit(Data(hex: apdu))
                 } catch {
+                    waitingStart = nil
                     let ms = Int(Date().timeIntervalSince(start) * 1000)
                     say("TRANSMIT ERROR after \(ms) ms: \(error)")
                     return
                 }
+                waitingStart = nil
                 let ms = Int(Date().timeIntervalSince(start) * 1000)
                 say("< \(resp.hex)  (\(ms) ms)")
                 if apdu.hasPrefix("E002"), let addr = Self.ethAddress(from: resp) { say("  address: 0x\(addr)") }
@@ -79,6 +140,132 @@ struct ContentView: View {
             say("error: \(error)")
         }
     }
+
+    /// One APDU inside its own CCID session, with the live wait counter. nil = logged failure.
+    private func transmitOne(_ apdu: String) async -> Data? {
+        guard let mgr = TKSmartCardSlotManager.default else { say("slot manager nil"); return nil }
+        guard let name = mgr.slotNames.first else { say("no readers — reopen the Ethereum app on the Ledger, then retry"); return nil }
+        guard let slot = mgr.slotNamed(name) else { say("slot \(name) unavailable"); return nil }
+        guard let card = slot.makeSmartCard() else { say("no card in slot \(name) (state=\(slot.state.rawValue)) — reopen the Ethereum app on the Ledger"); return nil }
+        do {
+            guard try await card.beginSession() else { say("beginSession refused"); return nil }
+        } catch {
+            say("beginSession error: \(error)")
+            return nil
+        }
+        defer { card.endSession() }
+        let start = Date()
+        say("> \(apdu)")
+        waitingStart = start
+        defer { waitingStart = nil }
+        do {
+            let resp = try await card.transmit(Data(hex: apdu))
+            say("< \(resp.hex)  (\(Int(Date().timeIntervalSince(start) * 1000)) ms)")
+            return resp
+        } catch {
+            say("TRANSMIT ERROR after \(Int(Date().timeIntervalSince(start) * 1000)) ms: \(error)")
+            say("if that was ~5000 ms: too slow through the review screens. Reopen the Ethereum app on the Ledger, then retry")
+            return nil
+        }
+    }
+
+    // MARK: Sepolia sign + broadcast (buttons 5/6)
+
+    private func signSepolia() async {
+        guard !busy else { return }
+        busy = true
+        defer { busy = false }
+        signed = nil
+        txHash = nil
+
+        let toHex = Self.strip0x(recipient.trimmingCharacters(in: .whitespaces))
+        guard toHex.count == 40, let to = Self.bytes(fromHex: toHex) else { say("bad recipient (want 0x + 40 hex chars)"); return }
+        guard let value = Self.weiMinimal(amount) else { say("bad amount (want e.g. 0.1)"); return }
+
+        do {
+            let nonce = try await rpcQuantity("eth_getTransactionCount", [Self.myAddress, "pending"])
+            var gasPrice = try await rpcQuantity("eth_gasPrice", [Any]())
+            if gasPrice > 50_000_000_000 { say("gasPrice \(gasPrice) wei > 50 gwei, capping"); gasPrice = 50_000_000_000 }
+            let balance = try await rpcQuantity("eth_getBalance", [Self.myAddress, "latest"])
+            say("Sepolia chainId \(Self.chainId) · nonce \(nonce) · gasPrice \(gasPrice) wei · balance \(balance) wei (\(Self.ethString(balance)) ETH)")
+
+            let unsigned = Self.legacyRLP(nonce: nonce, gasPrice: gasPrice, gasLimit: Self.gasLimit,
+                                          to: to, value: value, chainId: Self.chainId)
+            say("unsigned RLP (EIP-155 sighash fields): \(Self.hex(unsigned))")
+
+            let data = Self.pathBytes + unsigned
+            let apdu = "E0040000" + String(format: "%02X", data.count) + Self.hex(data)
+            guard data.count <= 255 else { say("tx too big for one APDU (\(data.count)) — this build sends a single block"); return }
+
+            guard let resp = await transmitOne(apdu) else { return }
+            let b = [UInt8](resp)
+            guard b.count == 67, b[65] == 0x90, b[66] == 0x00 else {
+                say("unexpected sign response, \(b.count) bytes (want v|32|r|32|s|SW 9000)")
+                return
+            }
+            let recid = b[0] >= 27 ? b[0] - 27 : b[0]
+            let v = Self.chainId * 2 + 35 + UInt64(recid)
+            let stx = SignedTx(nonce: nonce, gasPrice: gasPrice, gasLimit: Self.gasLimit, to: to, value: value,
+                               v: v, r: Self.minimal(Array(b[1...32])), s: Self.minimal(Array(b[33...64])))
+            signed = stx
+            say("signature: v=\(v) r=\(Self.hex(Array(b[1...32]))) s=\(Self.hex(Array(b[33...64])))")
+            say("raw signed tx: 0x\(stx.rawHex)")
+            say("tap 6 to broadcast")
+        } catch {
+            say("network/RPC error: \(error.localizedDescription)")
+        }
+    }
+
+    private func broadcast() async {
+        guard !busy else { return }
+        guard let stx = signed else { say("nothing signed yet — tap 5 first"); return }
+        busy = true
+        defer { busy = false }
+        do {
+            say("> eth_sendRawTransaction (0x\(stx.rawHex.prefix(32))…)")
+            let h = try await rpcCall("eth_sendRawTransaction", ["0x" + stx.rawHex])
+            guard let hs = h as? String, hs.hasPrefix("0x") else { say("unexpected RPC reply: \(h)"); return }
+            txHash = hs
+            say("tx hash: \(hs)")
+        } catch {
+            say("broadcast error: \(error.localizedDescription)")
+        }
+    }
+
+    // MARK: JSON-RPC
+
+    private struct RPCErr: LocalizedError {
+        let msg: String
+        var errorDescription: String? { msg }
+    }
+
+    private func rpcCall(_ method: String, _ params: [Any]) async throws -> Any {
+        var req = URLRequest(url: Self.rpcURL)
+        req.httpMethod = "POST"
+        req.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        req.timeoutInterval = 15
+        req.httpBody = try JSONSerialization.data(withJSONObject: ["jsonrpc": "2.0", "id": 1, "method": method, "params": params])
+        let (data, resp) = try await URLSession.shared.data(for: req)
+        guard let http = resp as? HTTPURLResponse, http.statusCode == 200 else {
+            throw RPCErr(msg: "RPC HTTP status \((resp as? HTTPURLResponse)?.statusCode ?? -1)")
+        }
+        guard let obj = try JSONSerialization.jsonObject(with: data) as? [String: Any] else {
+            throw RPCErr(msg: "RPC: bad JSON")
+        }
+        if let e = obj["error"] { throw RPCErr(msg: "RPC: \(e)") }
+        guard let result = obj["result"] else { throw RPCErr(msg: "RPC: no result") }
+        return result
+    }
+
+    private func rpcQuantity(_ method: String, _ params: [Any]) async throws -> UInt64 {
+        let r = try await rpcCall(method, params)
+        guard let s = r as? String, s.hasPrefix("0x"), let v = UInt64(s.dropFirst(2), radix: 16) else {
+            throw RPCErr(msg: "RPC: not a quantity: \(r)")
+        }
+        return v
+    }
+
+    // MARK: byte helpers
 
     /// Parses an ETH get-address response: pkLen | pubkey | addrLen | ascii addr | [chaincode] | SW
     static func ethAddress(from resp: Data) -> String? {
@@ -89,6 +276,91 @@ struct ContentView: View {
         let addrLen = Int(b[addrLenIdx])
         guard addrLenIdx + 1 + addrLen <= b.count - 2 else { return nil }
         return String(bytes: b[(addrLenIdx + 1)..<(addrLenIdx + 1 + addrLen)], encoding: .ascii)
+    }
+
+    static func legacyRLP(nonce: UInt64, gasPrice: UInt64, gasLimit: UInt64, to: [UInt8],
+                          value: [UInt8], chainId: UInt64) -> [UInt8] {
+        rlpList([minimal(nonce), minimal(gasPrice), minimal(gasLimit), to, value, [], minimal(chainId), [], []])
+    }
+
+    static func minimal(_ n: UInt64) -> [UInt8] { minimal(be(n)) }
+
+    static func be(_ n: UInt64) -> [UInt8] {
+        (0..<8).reversed().map { UInt8((n >> (8 * $0)) & 0xFF) }
+    }
+
+    /// Strips leading zero bytes (canonical RLP integer); zero -> empty.
+    static func minimal(_ b: [UInt8]) -> [UInt8] {
+        var i = 0
+        while i < b.count - 1 && b[i] == 0 { i += 1 }
+        return Array(b[i...])
+    }
+
+    static func rlpItem(_ b: [UInt8]) -> [UInt8] {
+        if b.isEmpty { return [0x80] }
+        if b.count == 1 && b[0] <= 0x7f { return b }
+        return rlpHead(b.count, 0x80) + b
+    }
+
+    static func rlpList(_ items: [[UInt8]]) -> [UInt8] {
+        let payload = items.flatMap(rlpItem)
+        return rlpHead(payload.count, 0xC0) + payload
+    }
+
+    static func rlpHead(_ len: Int, _ base: UInt8) -> [UInt8] {
+        if len <= 55 { return [base + UInt8(len)] }
+        var l = len, beLen: [UInt8] = []
+        while l > 0 { beLen.insert(UInt8(l & 0xFF), at: 0); l >>= 8 }
+        return [base + 55 + UInt8(beLen.count)] + beLen
+    }
+
+    /// "0.1" -> minimal big-endian wei bytes (no BigInt needed; ≤ 32 bytes).
+    static func weiMinimal(_ s: String) -> [UInt8]? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        let parts = t.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count <= 2 else { return nil }
+        let ip = parts[0], fp = parts.count == 2 ? parts[1] : ""
+        guard !ip.isEmpty, ip.allSatisfy(\.isNumber), fp.allSatisfy(\.isNumber), fp.count <= 18 else { return nil }
+        let digits = (ip == "0" ? "" : ip) + fp + String(repeating: "0", count: 18 - fp.count)
+        guard digits.allSatisfy(\.isNumber) else { return nil }
+        var out: [UInt8] = []
+        for ch in digits {
+            guard let d = ch.wholeNumberValue else { return nil }
+            var carry = UInt32(d)
+            for i in stride(from: out.count - 1, through: 0, by: -1) {
+                let v = UInt32(out[i]) * 10 + carry
+                out[i] = UInt8(v & 0xFF)
+                carry = v >> 8
+            }
+            while carry > 0 { out.insert(UInt8(carry & 0xFF), at: 0); carry >>= 8 }
+        }
+        return out.count <= 32 ? out : nil
+    }
+
+    static func ethString(_ wei: UInt64) -> String {
+        let whole = wei / 1_000_000_000_000_000_000
+        let frac = wei % 1_000_000_000_000_000_000
+        return "\(whole).\(String(format: "%09d", frac)) ETH"
+    }
+
+    static func hex(_ b: [UInt8]) -> String { b.map { String(format: "%02X", $0) }.joined() }
+
+    static func bytes(fromHex s: String) -> [UInt8]? {
+        var t = s
+        if t.count % 2 != 0 { t = "0" + t }
+        var out: [UInt8] = []
+        var i = t.startIndex
+        while i < t.endIndex {
+            let j = t.index(after: i)
+            guard let v = UInt8(t[i...j], radix: 16) else { return nil }
+            out.append(v)
+            i = t.index(after: j)
+        }
+        return out
+    }
+
+    static func strip0x(_ s: String) -> String {
+        (s.hasPrefix("0x") || s.hasPrefix("0X")) ? String(s.dropFirst(2)) : s
     }
 }
 
