@@ -218,3 +218,19 @@ The user set the adoption roadmap to three steps, replacing the six-step version
   - Adding accounts and signing use ConnectApp, which goes straight to Success when the requested app is already open and there are no dependencies. Flows with app dependencies (plugins) or `requireLatestFirmware` still need the dashboard and will fail over CCID.
 - **UIScene:** the iOS 27 SDK refuses to launch apps without a scene life cycle. Ledger Live gets a minimal `LLSceneDelegate`, which attaches RCTAppDelegate's window and forwards lifecycle and link events. The DMK `apps/mobile` sample (RN 0.76) will hit the same crash; it isn't fixed there.
 - The user later allowed testing (2026-11-08). Hardware tests still need Xcode signed in and the user at the Mac.
+
+### D33 — Android parity audit for iOS USB in Ledger Live (2026-11-08, ETH only)
+- The user asked for parity with Android USB, ETH only. Every `Platform.OS` / `platformOS` check in `apps/ledger-live-mobile/src`, `libs/live-dmk-mobile` and `libs/live-dmk-shared` was grepped and sorted.
+- **Fixed:**
+  - `connectNewDevice` scans USB on iOS too.
+  - The device-list USB hint shows on iOS.
+  - Onboarding `ConnectDevice` skips the manager action for iOS USB.
+  - `DiscoveryErrorState` now offers "Continue with USB instead" on iOS. A Bluetooth error stops every discovery source, so without it a Bluetooth problem blocked the USB Ledger too.
+  - connectApp / getDeviceInfo / connectManager handle sessions with no dashboard (D32 follow-up).
+- **Left as is:**
+  - Android-only checks for Bluetooth/location permissions and Android help text.
+  - "Add with Bluetooth" vs "Add a Ledger" labels: iOS keeps its new/existing drawer, and USB devices appear in the list on both.
+  - The Nano X OTG note (out of scope).
+  - Layout tweaks.
+- **Can't match Android over CCID:** firmware-update checks (`isUsbRequired`, the UpdateBanner USB path), My Ledger, Genuine Check, app install, device language, and any flow that opens a different app (swap's Exchange app, plugins). The dashboard and other apps have no CCID interface, and modifying the Ledger OS is ruled out.
+- Bitcoin and Solana CCID builds were made during a "make it work fully" push, then dropped at the user's request (ETH only). They aren't loaded and aren't recorded as deliverables.
