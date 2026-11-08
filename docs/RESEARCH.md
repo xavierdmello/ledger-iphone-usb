@@ -467,3 +467,11 @@ Full report, per-wallet map and search log: [`WALLET_INTEGRATION.md`](WALLET_INT
 - Official explorer is Blockscout at `https://robinhoodchain.blockscout.com` (HTTP 200 with a browser UA; blocks curl's default UA with 403). [V]
 - PublicNode has no Robinhood Chain endpoint (`https://robinhood-chain-rpc.publicnode.com` doesn't resolve) — first built-in chain that can't use PublicNode. [V]
 - A testnet exists, chain ID 46630; not added. [S]
+
+## DMK iOS module toolchain notes (2026-11-08)
+
+- [V] `device-sdk-ts` (`44ea4703`) uses pnpm 10.34.9 (`packageManager`) and Node ≥24, has no `.nvmrc`, and pins React Native 0.76.6. `apps/mobile` already depends on `rn-hid` and adds `RNHidTransportFactory`, so it's a ready harness. Its Gemfile.lock pins CocoaPods 1.16.2 on Ruby 3.3.
+- [V] Homebrew CocoaPods 1.17.0 on Ruby 4.0 failed `pod install` once with `ArgumentError - path name contains null byte` in `Pathname#realdirpath`, then passed on the next run. This matches the open CocoaPods issues #12798 and #12866 (pnpm symlinks, Ruby ≥3.4, intermittent). Downgrading to Ruby 3.2/3.3 is the reported fix.
+- [V] Xcode 27.2 rejects the pod `RNSVG-RNSVGFilters`, whose deployment target is 12.4 (supported range 15.0–27.2). Passing `IPHONEOS_DEPLOYMENT_TARGET=15.1` to `xcodebuild` fixes it without editing the sample.
+- [V] A Swift `RCTEventEmitter` subclass with `RCT_EXTERN_MODULE` builds under RN 0.76's default New Architecture (interop layer), with `install_modules_dependencies(s)` and `min_ios_version_supported` in the podspec. The CryptoTokenKit APIs used compiled against the 15.1 deployment target with no availability errors.
+

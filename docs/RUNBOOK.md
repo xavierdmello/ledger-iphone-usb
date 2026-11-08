@@ -119,3 +119,25 @@ Read [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md) §2.2–2.3 first: they co
   - The Kotlin module's behaviour is mirrored where it makes sense.
   - The results are logged in EXPERIMENTS, and the branch is pushed to the user's fork.
 - **Definition of done for the Ledger Live fork:** Ledger Wallet on the iPhone lists the Nano S Plus over USB-C, shows the ETH account address on the device, and signs a transaction, with a screen recording for the step-2 and step-3 pitch. Expect My Ledger, Genuine Check and firmware updates to fail (no CCID on the dashboard); note that and move on.
+
+### 5a. Building the DMK sample with the iOS module (worked 2026-11-08, up to signing)
+
+```bash
+export LANG=en_US.UTF-8   # CocoaPods needs it
+cd ~/forks/device-sdk-ts && git checkout ios-ccid-transport
+corepack enable pnpm && pnpm i && pnpm build:libs
+cd apps/mobile/ios && pod install   # Homebrew CocoaPods 1.17; on "path name contains null byte", just rerun
+U=00008140-00117D411A61801C; DD=~/ledger-ios-usb/build/DerivedData-dmk
+xcodebuild -workspace mobile.xcworkspace -scheme mobile -configuration Release \
+  -destination "platform=iOS,id=$U" -derivedDataPath "$DD" \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  DEVELOPMENT_TEAM=Z93LAQCBJR CODE_SIGN_STYLE=Automatic \
+  PRODUCT_BUNDLE_IDENTIFIER=com.xavierdmello.dmkmobile IPHONEOS_DEPLOYMENT_TARGET=15.1 build
+xcrun devicectl device install app --device $U "$DD/Build/Products/Release-iphoneos/DMK RN sample.app"
+xcrun devicectl device process launch --device $U com.xavierdmello.dmkmobile
+```
+
+- Release embeds the JS bundle, so no Metro is needed on the phone.
+- A new bundle ID needs Xcode signed in to the Apple ID (Xcode → Settings → Accounts). Without it the build fails with `No Accounts`.
+- A free team allows only a few app IDs per week, and 3 sideloaded apps per device.
+

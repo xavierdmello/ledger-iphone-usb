@@ -161,3 +161,6 @@ Every external source used in the founding research session (2026-11-04). Tags: 
 - [V] Blockscout explorer: https://robinhoodchain.blockscout.com
 - [S] Robinhood docs, connecting to Robinhood Chain: https://docs.robinhood.com/chain/connecting
 - [S] Revoke.cash, add Robinhood Chain to MetaMask: https://revoke.cash/learn/wallets/add-network/robinhood-chain
+- CocoaPods issue #12798, "path name contains null byte": https://github.com/CocoaPods/CocoaPods/issues/12798
+- CocoaPods issue #12866, pnpm monorepo null byte: https://github.com/CocoaPods/CocoaPods/issues/12866
+- DMK monorepo: https://github.com/LedgerHQ/device-sdk-ts
