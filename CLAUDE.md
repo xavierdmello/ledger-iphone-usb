@@ -9,6 +9,7 @@
 1. Read `docs/PLAN.md` (current plan + status), then skim `docs/DECISIONS.md` (questions already answered — don't re-litigate them without new evidence).
 2. Before researching a question, check `docs/RESEARCH.md`, `docs/PRIOR_ART.md` (incl. negative results and the search log), and `docs/IDEAS.md`. Much was already searched in the founding session (2026-11-04); that session's context is gone and these docs are the only record.
 3. Check `docs/EXPERIMENTS.md` for what has actually been tried on hardware.
+4. Code changes to Ledger's repos live in forks (`~/forks/…` locally, `xavierdmello/…` on GitHub, branch `ios-ccid-transport`). `docs/FORKS.md` lists them. Keep it current when a branch moves.
 4. To build, load or install anything (patched Ethereum app, LedgerProbe, roadmap step 1 setup), follow `docs/RUNBOOK.md`. Its commands are the ones that worked.
 
 ## Keep the record current (the user requires this)

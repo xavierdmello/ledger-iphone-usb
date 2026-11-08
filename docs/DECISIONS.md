@@ -234,3 +234,10 @@ The user set the adoption roadmap to three steps, replacing the six-step version
   - Layout tweaks.
 - **Can't match Android over CCID:** firmware-update checks (`isUsbRequired`, the UpdateBanner USB path), My Ledger, Genuine Check, app install, device language, and any flow that opens a different app (swap's Exchange app, plugins). The dashboard and other apps have no CCID interface, and modifying the Ledger OS is ruled out.
 - Bitcoin and Solana CCID builds were made during a "make it work fully" push, then dropped at the user's request (ETH only). They aren't loaded and aren't recorded as deliverables.
+
+### D34 — Forks for the code (2026-11-08)
+- The user approved forking. `device-sdk-ts`, `ledger-live`, `app-ethereum` and `ledger-secure-sdk` are forked to `xavierdmello/`, each with a branch `ios-ccid-transport`. [`FORKS.md`](FORKS.md) is the index.
+- app-ethereum `master` is identical to tag 1.23.0, so its branch is the code tested on hardware.
+- The SDK fix is ported to `master` and only compile-tested there. The v27.1.5 patch remains the hardware-tested reference.
+- The patch files stay in `ledger/` to pin the tested build. Nothing has been sent upstream.
+

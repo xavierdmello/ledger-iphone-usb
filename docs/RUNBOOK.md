@@ -102,7 +102,7 @@ Read [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md) §2.2–2.3 first: they co
 - **Where the code goes:** clone the upstream repos **outside this repo**, under `~/forks/`. This repo only holds docs, patches and links.
   - `LedgerHQ/device-sdk-ts`: the DMK monorepo. It holds `packages/transport/react-native/hid` and the `apps/mobile` sample.
   - Later, `LedgerHQ/ledger-live`, for `apps/ledger-live-mobile` and the `NOT_SUPPORTED_DEVICES_IOS` gate.
-  - Fork each one to the user's GitHub (`xavierdmello/…`) and push branches named `ios-ccid-transport` there. **Don't open a PR or issue upstream without the user's go-ahead** (D22).
+  - Fork each one to the user's GitHub (`xavierdmello/…`) and push branches named `ios-ccid-transport` there. Done 2026-11-08 for all four repos, including app-ethereum and ledger-secure-sdk; see [`FORKS.md`](FORKS.md). **Don't open a PR or issue upstream without the user's go-ahead** (D22).
 - **Commits:** commit as the user, with no AI attribution (CLAUDE.md).
 - **Toolchain:** the DMK repo uses pnpm with a pinned Node version (check `.nvmrc` / `package.json` `packageManager`) plus CocoaPods for the RN iOS app. Use `pnpm i`, then the `apps/mobile` iOS build. Build for the device with the same team and Wi-Fi install as step 3. The sample's bundle ID must be changed to something under the free team, such as `com.xavierdmello.dmkmobile`.
 - **Smallest first milestone:**
