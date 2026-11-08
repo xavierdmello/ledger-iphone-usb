@@ -1,4 +1,4 @@
-// Byte, hex and RLP helpers shared by the probe screen and the dApp browser.
+// Byte, hex and RLP helpers.
 
 import Foundation
 

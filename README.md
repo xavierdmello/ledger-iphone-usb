@@ -1,41 +1,58 @@
-# ledger-ios-usb
+# Ledger on iPhone over USB
 
-Connect a **USB-only Ledger** (Nano S Plus; Nano S untested) to an **iPhone over a USB cable** — no Bluetooth, no jailbreak, no MFi chip.
+<!-- HERO IMAGE: iPhone + Nano S Plus connected by a USB-C cable -->
 
-**Status (2026-11-04): 0→1 works.** An iPhone 16 Plus app reads the real ETH address from a Nano S Plus over a USB-C cable — silently in 539 ms, and confirmed on the Ledger's own screen in 3.1 s — matching the official app. No Bluetooth, jailbreak, adapter or paid developer account. A small patch to Ledger's USB code adds CCID time extensions, so reviews are no longer limited to about 5 s (EXPERIMENTS E7, E7b, E8). The iPhone has also signed and broadcast a Sepolia test transfer (EXPERIMENTS E6). The demo app is now a dApp browser with WalletConnect (2026-11-08). **Roadmap step 1 done (2026-11-08):** a Ledger Wallet (Ledger Live) fork with a new iOS USB module for Ledger's Device Management Kit is installed on the iPhone and connects to the Nano S Plus over USB-C. See "Adoption roadmap" in [`docs/PLAN.md`](docs/PLAN.md).
+**Plug your Ledger into your iPhone with a USB-C cable and use it. No Bluetooth needed.**
 
-## Code
+Currently supported: **Ledger Nano S Plus**.
 
-The changes to Ledger's code live in forks, on branches named `ios-ccid-transport`. [`docs/FORKS.md`](docs/FORKS.md) has the bases, the scope of each change and what's tested.
+<!-- DEMO VIDEO -->
 
-- [device-sdk-ts](https://github.com/xavierdmello/device-sdk-ts/tree/ios-ccid-transport): iOS USB (CCID) module for the DMK
-- [ledger-live](https://github.com/xavierdmello/ledger-live/tree/ios-ccid-transport): Ledger Wallet with USB on iPhone
-- [app-ethereum](https://github.com/xavierdmello/app-ethereum/tree/ios-ccid-transport): Ethereum app with a CCID interface
-- [ledger-secure-sdk](https://github.com/xavierdmello/ledger-secure-sdk/tree/ios-ccid-transport): CCID time-extension fix
+## FAQ
 
-The demo app is in [`app/LedgerProbe`](app/LedgerProbe), and the device patches pinned to the tested versions are in [`ledger/`](ledger/).
+### How do I use a Ledger Nano S Plus on iPhone?
 
-## The idea in one paragraph
+Not officially, yet. The Nano S Plus has no Bluetooth, and Ledger Wallet on iPhone only connects over Bluetooth. This project shows it works over a USB-C cable: in Ledger Wallet itself, in a Ledger USB demo app with a built-in dApp browser, and over WalletConnect, all signing with the Nano S Plus plugged straight into the iPhone.
 
-iOS has no generic USB API for apps, but since iOS 16 it lets apps send raw APDUs to **USB smart-card (CCID) readers** through CryptoTokenKit. Ledger apps define their own USB interfaces, and Ledger's SDK already ships a CCID class: a few Makefile lines (`ENABLE_USB_CCID = 1` plus related flags, see `docs/RESEARCH.md` §3.8) make a Ledger app appear to the iPhone as a smart-card reader with a card inserted. The APDU bytes are identical to what Ledger Live sends over HID on a Mac — we swap the transport, not the protocol. Ledger's official **OpenPGP** app already does CCID, so the first test needs no build at all.
+You have two options:
 
-## Docs
+- **Wait for it to go official, and help make that happen:** see [How can I help get this shipped?](#how-can-i-help-get-this-shipped)
+- **Use it now:** install the modified Ethereum app on your Ledger and the Ledger USB app on your iPhone. See [Can I try it?](#can-i-try-it)
 
-| File | What's in it |
-|---|---|
-| [`docs/PLAN.md`](docs/PLAN.md) | The 0→1 plan: phases, done-criterion, assumptions + tests, fallbacks, inputs needed |
-| [`docs/RESEARCH.md`](docs/RESEARCH.md) | All research findings with confidence tags (iOS constraints, USB classes, Ledger SDK internals, Ledger Live internals, jailbreak/TrollStore, hardware) |
-| [`docs/IDEAS.md`](docs/IDEAS.md) | Every route considered (≈50), ranked, with status and reasons |
-| [`docs/DECISIONS.md`](docs/DECISIONS.md) | Q&A / decision log with reasoning (why CCID, why not the stock ETH app, same-account proof, UX trade-offs, …) |
-| [`docs/PROTOCOLS.md`](docs/PROTOCOLS.md) | Byte-level reference: APDUs, HID/BLE framing, Ledger Live proxy protocol, CCID descriptor |
-| [`docs/PRIOR_ART.md`](docs/PRIOR_ART.md) | GitHub/web prior art, negative results, full search log |
-| [`docs/SOURCES.md`](docs/SOURCES.md) | Every source URL |
-| [`docs/EXPERIMENTS.md`](docs/EXPERIMENTS.md) | Hardware test log (fill in as you go) |
-| [`docs/RUNBOOK.md`](docs/RUNBOOK.md) | Rebuild, load and install commands; hardware test checklist; roadmap step 1 setup |
-| [`docs/FORKS.md`](docs/FORKS.md) | Fork repos and branches holding the code changes, with what each one is tested on |
-| [`docs/WALLET_INTEGRATION.md`](docs/WALLET_INTEGRATION.md) | How to get USB support into Ledger Live (DMK) and other wallets |
-| [`snippets/ccid-probe/`](snippets/ccid-probe/) | Untested reference code: iOS SwiftUI probe, Mac Swift + Python checks |
+### How does it work?
 
-## Safety
+iPhones can't talk to arbitrary USB devices, but since iOS 16 they can talk to USB **smart-card readers**. Ledger's own software already includes a smart-card mode, so a small change to the Ethereum app on the Ledger makes the iPhone see it as a smart-card reader. From there, the iPhone sends the Ledger the same commands it would get from a computer. Every transaction is still shown and approved on the Ledger's screen.
 
-Use a throwaway BIP39 passphrase for early tests, never install a custom CA on the Ledger, always verify on the Ledger screen, and never commit seeds/PINs/passphrases. See [`docs/DECISIONS.md`](docs/DECISIONS.md) D12.
+### Is it safe?
+
+The idea is safe, and the way you try it today has trade-offs. Your keys never leave the Ledger, and you approve every signature on its screen, just like normal. But trying it today means installing a **modified Ethereum app** on your Ledger:
+
+- Ledger shows it as **not genuine** when you install it.
+- It replaces the official Ethereum app until you reinstall that from Ledger Wallet.
+- A modified app has access to that device's keys. **Use a spare Ledger, or a fresh passphrase with no real funds.**
+
+The modified app is Ledger's open-source Ethereum app with a three-line change, built from public source. If Ledger ships this officially, none of these caveats apply.
+
+### Why does this exist?
+
+To show Ledger that this works, so they ship it in the official Ethereum app and Ledger Wallet. Millions of Nano S Plus owners can't use their device with an iPhone today, and the fix is small. This isn't meant to become an unofficial side app. The demo app is just proof.
+
+### How can I help get this shipped?
+
+- ❤️ Like and repost the announcement on X: *link coming soon*
+- 👍 Upvote the request on Ledger's GitHub: *link coming soon*
+- 💬 Tell [@Ledger](https://x.com/Ledger) you want USB on iPhone
+
+### Can I try it?
+
+Yes, if you're comfortable sideloading:
+
+1. Install the modified Ethereum app on your Nano S Plus from a Mac or PC. Get it from the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
+2. Install **Ledger USB** on your iPhone with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), using the `.ipa` from the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
+3. Plug the Ledger into the iPhone, unlock it, open the Ethereum app, and open Ledger USB.
+
+You need an iPhone with USB-C (iPhone 15 or newer). Lightning iPhones with an adapter are untested.
+
+---
+
+<sub>For developers: the code changes live in forks, on branches named `ios-ccid-transport`: [Ledger's iOS connection kit](https://github.com/xavierdmello/device-sdk-ts/tree/ios-ccid-transport) · [Ledger Wallet](https://github.com/xavierdmello/ledger-live/tree/ios-ccid-transport) · [Ethereum app](https://github.com/xavierdmello/app-ethereum/tree/ios-ccid-transport) · [Ledger SDK fix](https://github.com/xavierdmello/ledger-secure-sdk/tree/ios-ccid-transport). The demo app is in [`app/LedgerUSB`](app/LedgerUSB). This project isn't affiliated with Ledger.</sub>

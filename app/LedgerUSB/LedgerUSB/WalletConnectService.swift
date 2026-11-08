@@ -32,7 +32,7 @@ final class WalletConnectService: ObservableObject {
         // The group identifier doubles as a keychain access group, so it must be one the app already owns
         // (team prefix + bundle id); a free developer account can't add App Groups.
         let group = (Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String ?? "Z93LAQCBJR.")
-            + (Bundle.main.bundleIdentifier ?? "com.xavierdmello.ledgerprobe")
+            + (Bundle.main.bundleIdentifier ?? "com.xavierdmello.ledgerusb")
         Networking.configure(groupIdentifier: group, projectId: Self.projectId, socketFactory: URLSessionSocketFactory())
         let redirect = try? AppMetadata.Redirect(native: "ledgerusb://", universal: nil)
         let metadata = AppMetadata(name: "Ledger USB", description: "A USB Ledger on iPhone, over a cable",

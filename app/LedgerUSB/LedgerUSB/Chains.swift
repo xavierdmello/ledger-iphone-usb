@@ -1,5 +1,5 @@
 // EVM networks the browser knows about, and a small JSON-RPC client.
-// Any network works: sites can add more with wallet_addEthereumChain after the user confirms (docs/DECISIONS.md D23).
+// Any network works: sites can add more with wallet_addEthereumChain after the user confirms.
 
 import Foundation
 
