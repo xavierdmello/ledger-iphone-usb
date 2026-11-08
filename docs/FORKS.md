@@ -17,4 +17,4 @@ This repo holds the research, the docs and the patch files. The code changes liv
 
 ## Known issues
 
-- The `app-ethereum` commit message (`d7f731b`) says personal_sign was tested on hardware. Only address retrieval and transaction signing are recorded (EXPERIMENTS E3–E8). Rewording it needs a force push, which the user hasn't approved yet.
+- The `app-ethereum` commit message (`d7f731b`) says personal_sign was tested on hardware. Only address retrieval and transaction signing are recorded (EXPERIMENTS E3–E8). The user chose to leave it as is (2026-11-08); correct the wording if this branch is ever rebased for a PR.
