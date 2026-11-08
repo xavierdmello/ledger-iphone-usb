@@ -27,6 +27,7 @@ struct Chain: Identifiable, Hashable, Codable {
         make(143, "Monad", "MON", "https://rpc.monad.xyz", "https://monadvision.com"),
         make(4_326, "MegaETH", "ETH", "https://mainnet.megaeth.com/rpc", "https://mega.etherscan.io"),
         make(130, "Unichain", "ETH", "https://unichain-rpc.publicnode.com", "https://uniscan.xyz"),
+        make(4_663, "Robinhood Chain", "ETH", "https://rpc.mainnet.chain.robinhood.com", "https://robinhoodchain.blockscout.com"),
         make(137, "Polygon", "POL", "https://polygon-bor-rpc.publicnode.com", "https://polygonscan.com"),
         make(56, "BNB Chain", "BNB", "https://bsc-rpc.publicnode.com", "https://bscscan.com"),
         make(43_114, "Avalanche", "AVAX", "https://avalanche-c-chain-rpc.publicnode.com", "https://snowscan.xyz"),

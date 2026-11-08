@@ -192,3 +192,7 @@ The user set the adoption roadmap to three steps, replacing the six-step version
 - This changes D26's advice on the Ethereum app: the user wants it published, not only buildable from source. The docs still warn testers to use a test device, since a sideloaded app can use that device's keys.
 - The DMK iOS module and the patch cleanup are now parts of steps 1 and 3, not separate steps.
 - Outward-facing actions (publishing, issues, PRs, emails, posts) still need the user's go-ahead each time.
+
+### D30 — Robinhood Chain added as a built-in network (2026-11-08)
+- The user asked to add Robinhood Chain to LedgerProbe. Added to `Chain.builtIn` (`Chains.swift`): id 4663 (`0x1237`), official RPC `https://rpc.mainnet.chain.robinhood.com`, explorer `https://robinhoodchain.blockscout.com`. Not from chainid.network: the ID and RPC were verified directly against the official RPC (see `RESEARCH.md`).
+- PublicNode (used by most other built-ins) doesn't carry it, so it's one of the few built-ins on the chain operator's own RPC. ETH is the native gas token, so balance/gas display logic is unchanged.

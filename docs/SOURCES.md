@@ -154,3 +154,10 @@ Every external source used in the founding research session (2026-11-04). Tags: 
 - [S] Nova Wallet, Nano S/S Plus Android-only: https://docs.novawallet.io/nova-wallet-wiki/wallet-management/hardware-wallets/ledger-devices/add-ledger-nano-s-or-nano-s-plus-account-to-nova-wallet-android-only
 - [S] Pera roadmap, USB for Nano S: https://roadmap.perawallet.app/feature-requests/p/enable-usb-connectivity-for-ledger-nano-s
 - [S] Ledger support, Nano X Bluetooth/OTG (iOS USB unsupported): https://support.ledger.com/article/360019138694-zd
+
+## Added 2026-11-08 (Robinhood Chain)
+
+- [V] Official RPC, `eth_chainId` → `0x1237` via curl: https://rpc.mainnet.chain.robinhood.com
+- [V] Blockscout explorer: https://robinhoodchain.blockscout.com
+- [S] Robinhood docs, connecting to Robinhood Chain: https://docs.robinhood.com/chain/connecting
+- [S] Revoke.cash, add Robinhood Chain to MetaMask: https://revoke.cash/learn/wallets/add-network/robinhood-chain

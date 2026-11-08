@@ -459,3 +459,11 @@ Full report, per-wallet map and search log: [`WALLET_INTEGRATION.md`](WALLET_INT
 - **Same-phone BLE loopback (our app as a fake Nano X to other apps on the same iPhone):** no source found either way. Prior knowledge says a phone doesn't receive its own advertisements. [K/?] Needs a one-hour test.
 - **CryptoTokenKit inside a Safari Web Extension's native handler:** unknown. [?]
 - **Dashboard has no CCID**, so app management, Genuine Check and firmware can't work over iPhone USB in any wallet. Only open CCID apps are reachable. [V from PLAN/E1d behavior + §3.3]
+
+## Added 2026-11-08 (Robinhood Chain network parameters)
+
+- **Robinhood Chain mainnet** (Arbitrum Orbit L2 settling to Ethereum, ETH gas token, public launch 2026-07-01): chain ID **4663** (`0x1237`). [V] verified by curl `eth_chainId` on the official RPC this session.
+- Official RPC `https://rpc.mainnet.chain.robinhood.com` answers without an API key (curl `eth_chainId` → `0x1237`). [V]
+- Official explorer is Blockscout at `https://robinhoodchain.blockscout.com` (HTTP 200 with a browser UA; blocks curl's default UA with 403). [V]
+- PublicNode has no Robinhood Chain endpoint (`https://robinhood-chain-rpc.publicnode.com` doesn't resolve) — first built-in chain that can't use PublicNode. [V]
+- A testnet exists, chain ID 46630; not added. [S]
