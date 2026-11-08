@@ -211,3 +211,10 @@ The user set the adoption roadmap to three steps, replacing the six-step version
 - **Other USB code paths are untouched:** `useHidDevicesDiscovery`, `registerTransports` (`hid`) and `DeviceManagementKitHIDTransport` already run on every platform. Only rn-hid's `isSupported` kept them off on iOS.
 - **Free-team signing:** `ledger/ledger-live-free-team.entitlements` (push and associated domains removed) is passed as `CODE_SIGN_ENTITLEMENTS` at build time, so the fork's own entitlements file stays unchanged.
 - The user asked to skip testing for this step (2026-11-08) to save time and usage.
+- **UX fixes found by reading the flows (2026-11-08):**
+  - `connectNewDevice` (live-dmk-mobile) scanned USB only on Android; it now scans on iOS too.
+  - Onboarding's `ConnectDevice` ran the manager action (dashboard: device info, app list), which can't work over CCID. For an iOS USB device it now finishes as soon as the device is picked.
+  - The USB hint under the device list now also shows on iOS, with iOS wording.
+  - Adding accounts and signing use ConnectApp, which goes straight to Success when the requested app is already open and there are no dependencies. Flows with app dependencies (plugins) or `requireLatestFirmware` still need the dashboard and will fail over CCID.
+- **UIScene:** the iOS 27 SDK refuses to launch apps without a scene life cycle. Ledger Live gets a minimal `LLSceneDelegate`, which attaches RCTAppDelegate's window and forwards lifecycle and link events. The DMK `apps/mobile` sample (RN 0.76) will hit the same crash; it isn't fixed there.
+- The user later allowed testing (2026-11-08). Hardware tests still need Xcode signed in and the user at the Mac.
