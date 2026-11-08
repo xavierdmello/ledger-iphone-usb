@@ -53,7 +53,7 @@ The user asked for an exhaustive, "never say never" brainstorm. Nothing here is 
   - If iOS rejects: tweak `dwFeatures` (TPDU vs short vs extended APDU level), voltage/clock fields, protocols, or override VID/PID to mimic a known-good reader.
   - Same code later handles Stax/Flex over NFC via iOS 26 `createNFCSlot` (irrelevant for S Plus, which has no NFC).
   - Cost: one rebuild per chain (ETH, BTC, SOL…); "not genuine" warning; Ledger Live may "update" it back to official.
-- **A1b. Stock OpenPGP as a blind secp256k1 signer — DEMO ONLY.** New key, no transaction on screen, testnet only (RESEARCH §3.8).
+- **A1b. Stock OpenPGP as a blind secp256k1 signer — DEMO ONLY.** New key, no transaction on screen (RESEARCH §3.8).
 - **A2. U2F/WebAuthn tunnel — WEAK.** Not to be confused with Ledger's official Security Key app, which does FIDO login only (D13). Historical scramble-key tunnel (`hw-transport-webauthn`) is gone from the current SDK; stock ETH app rejects WebAuthn messages.
   - Revive by writing a custom tunnel in a Ledger app (credential ID = APDU, response in signature / extension output; batch several APDUs per ceremony to reduce sheets).
   - Native variant via `ASAuthorizationSecurityKeyPublicKeyCredentialProvider`.
@@ -71,6 +71,7 @@ The user asked for an exhaustive, "never say never" brainstorm. Nothing here is 
 ## B. Bridge box (USB host to the Ledger; something iOS speaks to the phone)
 
 - **B1. BLE "fake Nano X" — PARKED (strongest zero-extra-app option).**
+  - 2026-11-08: the **same-iPhone** variant (our app as peripheral, wallet as central on one phone) is **WEAK**: a phone almost certainly doesn't see its own advertisements [K/?]. Pending a one-hour test, optional since D25 (full chain judged ~1–2% likely). The second-device variant is unaffected.
   - Spec: see PROTOCOLS §4. Starting code: `fake_nano_x.py` (bless) — replace canned `apdu()` with a real HID exchange via `ledgerblue`.
   - Hosts: Pi Zero 2 W (OTG host + BlueZ); ESP32-S3 (USB host + NimBLE, battery); nRF52840 + MAX3421E; Android phone (UsbManager + BluetoothGattServer — OpenLedger proves the BLE half); **an old iPhone/iPad using A1 (CCID) + `CBPeripheralManager`** re-advertising the Nano X service.
   - Consumers: Ledger Live iOS, MetaMask Mobile, other Nano-X-over-BT wallets, web dApps in **Bluefy** via `hw-transport-web-ble`.
@@ -104,10 +105,12 @@ The user asked for an exhaustive, "never say never" brainstorm. Nothing here is 
 ## D. Phone-side software layer (what consumes the new transport)
 
 - **D1. Own minimal app — ACTIVE** (probe → address → sign).
-- **D2. Fork Ledger Live Mobile — LATER.** Add a `ccid` module via `registerTransportModule` (Swift native module exposing `transmit(hex)` + JS Transport, ~150 lines); also un-gate `httpdebug`. Cost is the RN monorepo build/sign. Upstream PR = "Nano S Plus on iOS" for every user.
-- **D3. Fork / upstream MetaMask Mobile — LATER.** Same transport swap.
+- **D2. Fork Ledger Live Mobile — NEXT after the DMK iOS module (D25) (2026-11-08: now via an iOS module in DMK `rn-hid`, which Ledger Live already registers on iOS; see WALLET_INTEGRATION.md).** Add a `ccid` module via `registerTransportModule` (Swift native module exposing `transmit(hex)` + JS Transport, ~150 lines); also un-gate `httpdebug`. Cost is the RN monorepo build/sign. Upstream PR = "Nano S Plus on iOS" for every user.
+- **D3. Fork / upstream MetaMask Mobile — LATER (2026-11-08: lowest priority; single-factory DMK bridge, flag-gated, non-OSS license).**
+- **D3b. Fork Rabby Mobile or Rainbow — LATER (2026-11-08: first third-party targets; Rabby's `getTransport` seam is smallest, Rainbow is GPL-3.0).** Same transport swap.
 - **D4. Inject into official Ledger Live / MetaMask IPA — LATER/WILD.** Dylib swizzles CoreBluetooth to present a virtual "Nano X" whose GATT traffic goes to the real Ledger via CCID; re-sign and sideload. No source fork. Needs decrypted IPA; personal use only; model-mismatch caveat as B1.
 - **D5. Expose our app to dApps — LATER.** WalletConnect wallet (dApps connect to our app), or Safari Web Extension injecting an EIP-1193 provider (MetaMask-extension-like in Safari).
+  - 2026-11-08: **WalletConnect wallet → optional side quest** (best no-mod route, but off the upstream-first critical path, D25). Safari extension → PARKED: CryptoTokenKit in the extension's native handler is unknown, and it only reaches dApps.
 - **D6. App Clip — LATER/?** Launch from NFC sticker/QR without full install; unknown if CryptoTokenKit + entitlement allowed.
 - **D7. Develop against Speculos** (Ledger emulator) before touching hardware.
 - **D8. Upstream `ENABLE_USB_CCID = 1` into official Ledger apps — LATER.** Likely objection: desktop side effects (Windows smart-card PnP pop-ups, macOS probing a new reader every time the app opens). POC data answers it.

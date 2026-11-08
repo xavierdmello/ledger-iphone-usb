@@ -8,9 +8,29 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ---
 
+## Adoption roadmap (added 2026-11-08) — what comes after 0→1
+
+**Where this stands:** the technical unknowns are answered: iOS accepts the Ledger as a reader, signing works, and time extensions fix the ~5 s timeout (E1–E8). What's left is known engineering. **Adoption is not the home stretch:** it depends on Ledger shipping CCID in its signed apps, which is their roadmap and timeline, then each wallet on its own schedule. Research behind this: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md); decisions D24–D26.
+
+1. **Polish the demo app, plus a reproducible Ledger build and a demo video.**
+   - The realistic audience is developers and Ledger staff. Everyone else gets the video.
+   - **Ledger side:** testers must sideload our patched Ethereum app (build tools or Docker, PIN entry, "not genuine" warning, Nano S/S Plus only). Publish source, exact build steps and the expected hash so people **build it themselves**, and tell them to use a test device. Don't hand out our binary for devices that may hold real funds.
+   - **iPhone side:** free Personal Team installs expire after 7 days and only reach devices plugged into Xcode. Letting others install needs a paid Apple developer account ($99/yr) and TestFlight; external testers need a light App Review. Check the smart-card entitlement at the same time.
+2. **DMK iOS module.** A Swift CryptoTokenKit native module for `@ledgerhq/device-transport-kit-react-native-hid`, under its existing `NativeModuleWrapper` contract (WALLET_INTEGRATION §2.3). Test it in DMK's own `apps/mobile` sample on the iPhone. This is the key deliverable: Ledger Live, Ambire, MetaMask (DMK path), Safe and Core all build on it.
+3. **Ledger Live Mobile fork** on top of the module: a dependency bump and removing `NOT_SUPPORTED_DEVICES_IOS`. Expect My Ledger, Genuine Check and firmware updates not to work, because the dashboard has no CCID. The pitch is "Nano S Plus in Ledger Wallet on iPhone over USB-C".
+4. **Clean up the two device-side patches:**
+   - **SDK time-extension fix:** against `master` plus the API_LEVEL_27 cherry-pick, with tests. Framed as a bug fix, which fits Ledger's "bug fixes only" policy.
+   - **app-ethereum CCID flags:** rebased on current `master`.
+5. **Pitch to Ledger, only with the user's go-ahead.** One issue with the video and links to the branches, asking for an invitation for the Ethereum flags, the DMK module and Ledger Live.
+6. **Wallet forks.** Tier 1 is **Ambire**, which already adds DMK's USB transport on every platform. Then MetaMask's DMK path, Safe and Core; then the Android-USB wallets (BitPay, Yoroi, Pera…); then Rabby and Rainbow. See WALLET_INTEGRATION §7.
+
+**Optional side quests, off the critical path:** WalletConnect in our app; the same-phone Bluetooth loopback test (~1–2% chance the whole chain works).
+
+---
+
 ## Current status (last updated 2026-11-04) — start here if picking this up cold
 
-**Where we are: 0→1 complete (2026-11-04).** An iPhone 16 Plus app reads the real ETH address from the Nano S Plus over direct USB-C on a free Apple account with no entitlement — silently in 539 ms (E3) and confirmed on the Ledger screen in 3.1 s (E4) — matching the official app (E5). This runs our patched Ethereum 1.23.0 build (`ledger/app-ethereum-1.23.0-ccid.patch`); firmware 1.7.0 accepted the load, no custom CA. **Button presses must land inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b), so confirms currently mean speed-pressing (D17).** Real use needs time extensions or polling. Next: testnet signing, then the 5 s limit. Work is on branch `phase1/ios-probe-app`.
+**Where we are: 0→1 complete (2026-11-04).** An iPhone 16 Plus app reads the real ETH address from the Nano S Plus over direct USB-C on a free Apple account with no entitlement — silently in 539 ms (E3) and confirmed on the Ledger screen in 3.1 s (E4) — matching the official app (E5). This runs our patched Ethereum 1.23.0 build (`ledger/app-ethereum-1.23.0-ccid.patch`); firmware 1.7.0 accepted the load, no custom CA. **Button presses must land inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b), so confirms currently mean speed-pressing (D17).** Real use needs time extensions or polling. Next: the dApp browser (D22). Work is on branch `phase1/ios-probe-app`.
 
 **Done**
 - iOS probe app at `app/LedgerProbe`, builds unsigned for device on Xcode 27.2.
@@ -103,6 +123,6 @@ Why this order: Phase 1 uses an **official** app → isolates iOS acceptance (1,
 
 ## After 0→1 (LATER)
 
-1. Sign a transaction (ETH `E0 04`) end-to-end on testnet.
+1. Sign a transaction (ETH `E0 04`) end-to-end.
 2. Choose product track (D7): upstream CCID in official apps + Ledger Live transport, vs BLE dongle; prototype a Ledger Live fork or IPA injection (IDEAS D2/D4).
 3. Optional side tracks: TrollStore raw USB on an old iPhone; BLE fake-Nano-X bridge with `fake_nano_x.py` + `ledgerblue`.

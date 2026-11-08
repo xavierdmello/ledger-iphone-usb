@@ -102,7 +102,7 @@ The user is interested in signing beyond the address goal, and pressed on whethe
 - **Security Key test** (PLAN, optional check) is still available but optional.
 
 ### D16a — Dedicated dev Ledger (2026-11-04)
-The user says this Nano S Plus is a separate dev device, so the throwaway passphrase is unnecessary. This assumes its seed isn't shared with a wallet holding real funds. Testnet-only signing and the other D12 rules still apply.
+The user says this Nano S Plus is a separate dev device, so the throwaway passphrase is unnecessary. This assumes its seed isn't shared with a wallet holding real funds. The other D12 rules still apply.
 
 ### D17 — First hardware results change the signing odds (2026-11-04)
 - **Good (E1):** on Apple's default Mac driver, OpenPGP appears as a reader and both test APDUs work.
@@ -113,7 +113,7 @@ The user says this Nano S Plus is a separate dev device, so the throwaway passph
   2. **CCID time extensions from our build:** smaller in concept, but needs a periodic trigger during UI waits and depends on Apple's driver honoring them (unknown).
   3. **`TKSmartCardUserInteractionForSecurePINVerification`:** it has settable timeouts and the descriptor advertises PIN support. Unexplored, and probably a poor fit for transaction approval.
 - **Order revised the same day:** try option 2 (time extensions) first, because it's the standard mechanism, it stays in the USB layer, and it can be tested in a rebuilt **OpenPGP** app without touching ETH keys. Keep polling as the fallback, since it doesn't depend on Apple's driver. Run the iPhone test first, in case iOS doesn't share the limit.
-- **User decision for 0→1:** speed-pressing through the Ledger's screens inside the timeout is acceptable for the proof of concept, using test ETH only. The timeout fix can wait until after 0→1, and it's still required before real funds or daily use. The confirm test should run on the address first, since it has fewer screens.
+- **User decision for 0→1:** speed-pressing through the Ledger's screens inside the timeout is acceptable for the proof of concept. The timeout fix can wait until after 0→1, and it's still required before real funds or daily use. The confirm test should run on the address first, since it has fewer screens.
 - **iPhone result (E2a, E2, E2b):** the reader works on iOS 27.0.1 with a free account and no entitlement, which answers A1 and A2. The limit matches the Mac: Yes at 3483 ms worked, and silence failed at 5082 ms with the same error.
 - **Follow-ups (E1c–E1e):** after the timeout, the Mac couldn't open a new session until OpenPGP was reopened, so a real app needs a recovery path. A press at 2.3 s returned `6985`, so button replies work and the failure is about the length of the wait.
 - The "about three Makefile lines" estimate only covers silent address reads now. Confirming or signing probably needs code changes too.
@@ -134,10 +134,40 @@ The user asked for a skeptical review of work by another agent (GLM).
 - **Verified:** Sepolia returns E6 (`0x7af3119e…48c2`) with sender `0xc45c…0E3D`, recipient `0x6b84…d88a`, 0.069 ETH, nonce 0, `v` 22310258, status success. Our RLP helpers rebuild the node's raw transaction exactly. Ledger's source confirms the truncated `v` byte. So E6's main claim holds. E6a's failed offline ecrecover remains unexplained, but the on-chain result for E6 outweighs it.
 - **Fixed in `ContentView.swift`:** balance display was wrong (for example 0.05 ETH printed as `0.784662528`) and balances above about 18.4 ETH made signing fail; nonce and balance used a hardcoded address instead of the device's; `v` accepted invalid recovery IDs 2 and 3; other buttons could run during a Ledger review; "+f" passed as hex and non-ASCII digits as amounts; a comment wrongly described a local stopwatch as a time-extension readout. Broadcast now also reports the sender returned by the node.
 - **Corrected in docs:** stale README status, an overclaim about D15's odds, and A4 marked as passing in E4 and E6. A4 is still false; those runs only finished inside the limit.
-- **Not fixed:** a transaction is still signed without first checking that the balance covers it; recipient addresses aren't checksum-checked. Both are acceptable for this testnet demo.
+- **Not fixed:** a transaction is still signed without first checking that the balance covers it; recipient addresses aren't checksum-checked. Both are acceptable for a demo.
 - **Resolved:** the on-chain nonce was 4 because the user made more test transactions themself, and they report those worked. Only E6 was individually verified.
 
 ### D21 — Time extensions fix the 5 s limit (2026-11-08)
 - The SDK patch (`ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`) in an OpenPGP build kept a silent wait alive for 110 s on the Mac (E7) and 11.8 s on the iPhone (E7b). Before the patch, both failed at about 5.1 s. So D17 option 2 works, and the polling fallback isn't needed for now.
 - The user chose to put it into the Ethereum build without a longer iPhone wait test, assuming iOS keeps honoring it. If a long Ethereum review fails on iPhone, test that first.
 - The fix stays in the USB layer; no signing or review code changes.
+
+### D22 — Path from demo to adoption (2026-11-08)
+- **Plan:** (1) Turn LedgerProbe into a minimal dApp browser that injects an EIP-1193/EIP-6963 provider, so existing dApps do the UI and the Ledger signs over USB. Any EVM network. (2) Upstream to Ledger: an issue with the demo, then PRs for the SDK time-extension patch and the Ethereum app's CCID flags. (3) A CCID/iOS transport in Ledger's connection libraries, if wallets use them. (4) Wallet integrations.
+- **User rule, keep this in mind:** forking an open-source wallet app (Ledger Wallet, MetaMask, Rainbow and so on) and adding the USB connection as a ready-to-open PR is explicitly in scope and encouraged. The user handles talking to maintainers. Don't rule out patching apps; also look for connector-style routes that need no app changes. Ask before actually opening any external PR or issue.
+- The user is ex-Coinbase and worked on Coinbase Wallet, so wallet internals don't need explaining.
+
+### D23 — Any network (2026-11-08)
+- The dApp browser supports any EVM network, mainnets included. The user removed the earlier testnet-only rule entirely.
+- Built in: Ethereum, Base, Optimism, Arbitrum, Polygon, Sepolia, Base Sepolia, Holesky. Sites can add others with `wallet_addEthereumChain` after a native confirmation, because the site supplies the RPC used for nonces, fees and broadcasting.
+- Every transaction is still reviewed and approved on the Ledger.
+
+### D24 — How to get into real wallets (2026-11-08)
+The user asked for research on no-mod routes, Ledger's libraries, a per-wallet map, Ledger's upstream process and a sequence. Full answer in `WALLET_INTEGRATION.md`.
+- **No same-phone no-mod route into existing wallets.** BLE self-loopback is almost certainly impossible (to confirm with a one-hour test). QR needs a second screen. A Safari extension only reaches dApps. **WalletConnect with our app as the wallet** is the no-mod route worth building.
+- **Library target: an iOS CryptoTokenKit native module for DMK's `@ledgerhq/device-transport-kit-react-native-hid`**, under its existing `NativeModuleWrapper` contract. Ledger Live Mobile already adds that transport on iOS. If Ledger declines, publish it as a standalone DMK transport. The legacy hw-transport packages are deprecated, so don't target them.
+- **Ledger accepts only bug fixes and invited features**, so issue first. Lead with the SDK time-extension fix; the OpenPGP app is precedent for signed CCID apps.
+- **Proposed order:** WalletConnect → BLE loopback test → prepare SDK, app-ethereum and DMK branches → one demo issue (with the user's go-ahead) → Ledger Live fork demo → Rabby or Rainbow fork → MetaMask last.
+- **Hard limit:** the dashboard has no CCID, so app management, Genuine Check and firmware updates won't work over iPhone USB in any wallet.
+
+### D25 — Upstream-first, no hacks on the critical path (2026-11-08)
+- After the D24 research, the user said the same-phone BLE fake-Nano-X idea is a hack, and that they expect this to get merged into Ledger, MetaMask and other wallets eventually. So the work should build the upstream pieces now.
+- **New order** (replaces D24's): (1) DMK `rn-hid` iOS CryptoTokenKit module, tested in DMK's sample app; (2) Ledger Live Mobile fork as the demo; (3) polish the SDK time-extension PR and the app-ethereum CCID PR; (4) one demo issue to Ledger, only with the user's approval; (5) wallet forks: Rabby or Rainbow, then MetaMask.
+- **Demoted to optional:** WalletConnect in our app (still a cheap way to be useful meanwhile) and the BLE loopback test. Estimated odds for the full BLE chain were ~1–2% (loopback alone fails ~85%); see WALLET_INTEGRATION §5.
+- **Pushback recorded:** "certain to be merged" depends on Ledger shipping CCID in its signed Ethereum app. Without that, merged wallet PRs only help people who sideload on a Nano S/S Plus. Ledger accepts only bug fixes and invited features, so the plan is to make saying yes easy with working code and a demo.
+
+### D26 — Adoption roadmap agreed (2026-11-08)
+- The user proposed: (1) get the demo working so anyone can try it, (2) fork Ledger Live and the Ethereum app and pitch to Ledger, and asked whether we're in the home stretch.
+- **Answer:** close, with additions. (a) The DMK iOS module is its own step and the key deliverable; the Ledger Live fork sits on top of it. (b) The device side is two patches: the SDK time-extension fix (pitch it as a bug fix) and the Ethereum CCID flags. (c) "Anyone can try it" really means developers and Ledger staff. Testers sideload a self-built Ethereum app on a Nano S/S Plus, and the iPhone app needs a paid Apple account and TestFlight to reach others. Publish a reproducible build, not our binary.
+- **Home stretch:** yes technically; no for adoption, which depends on Ledger shipping CCID in signed apps.
+- **Roadmap** recorded in PLAN.md "Adoption roadmap": demo polish → DMK iOS module → Ledger Live fork → clean up SDK/ETH patches → pitch (with approval) → wallet forks, starting with Ambire.

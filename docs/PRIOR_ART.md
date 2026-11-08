@@ -74,3 +74,37 @@ What already exists (and what provably didn't turn up), so nobody repeats the sa
 **Practical notes for future research sessions:**
 - In a cloud Claude Code session, `gh api repos/<other-owner>/...` was blocked (scoped to attached repos), but **public files were readable via `https://raw.githubusercontent.com/<owner>/<repo>/<branch>/<path>`** and `gh api -X GET search/code` worked across GitHub (rate limit ~10 requests/min → sleep ~7 s between).
 - Ledger SDK branches: `master` (current, Nano S Plus/X/Stax/Flex), `API_LEVEL_LNS` (legacy Nano S). `lib_stusb_impl/usbd_impl.c` exists only on the legacy branch.
+
+## 5. Wallet integration research (2026-11-08)
+
+Full search log with every query: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md) §6.
+
+**New prior art:**
+
+| Project / file | What it is | How it helps | Read? |
+|---|---|---|---|
+| `LedgerHQ/device-sdk-ts` → `packages/transport/rn-hid` | DMK React Native USB transport, Android-only (Kotlin) with a platform-neutral `NativeModuleWrapper` | **Main target:** add an iOS Swift module (CryptoTokenKit) under the same contract | Yes |
+| `LedgerHQ/device-sdk-ts` → `apps/mobile` | DMK RN sample app with an iOS project | Test harness for the iOS module | Located |
+| `LedgerHQ/ledger-live` → `libs/live-dmk-mobile` | Ledger Live's DMK wiring; adds `RNHidTransportFactory` on iOS too | Ledger Live picks up an iOS rn-hid with no wiring change | Yes |
+| `MetaMask/accounts` → `packages/keyring-eth-ledger-bridge/src/dmk/ledger-dmk-bridge.ts` | MetaMask DMK bridge, takes a single `transportFactory` | Needs multi-factory support for USB | grep-level |
+| `RabbyHub/rabby-mobile` → `packages/eth-keyring-ledger` | Ledger keyring with an injectable `getTransport` + `transportType` | Smallest third-party seam | grep-level |
+| `LedgerHQ/ts-libs` → `libs/hw-transport` | New home of the legacy `Transport` base class | For a legacy-API CCID transport | Tree only |
+
+**Negative results (2026-11-08):**
+
+- No LedgerHQ issue or PR mentions CCID on iOS, iPhone USB for apps, CryptoTokenKit with Ethereum, or CCID time extensions. Searched `ledger-secure-sdk` (ccid, "time extension", smartcard), `app-ethereum` (ccid), `ledger-live` (ccid; "nano s plus" ios), `device-sdk-ts` (ccid; ios), org-wide CryptoTokenKit and iphone usb.
+- No Ledger CLA bot in workflows.
+- No source says whether an iOS central can discover a peripheral advertised on the same phone. Two web searches turned up nothing.
+- No photo or screenshot import in MetaMask Mobile's QR-hardware scanner.
+- No `@ledgerhq` dependency in `Uniswap/interface`, `BlueWallet`, `status-im/status-app` per code search (the index may be incomplete).
+- No current Ledger native Swift SDK; the iOS BLE SDKs are archived.
+
+**Practical note:** `git grep` on a `--filter=blob:none` clone fetches blobs one by one and is very slow. Use `git sparse-checkout set --no-cone <paths>` and then grep. macOS has no `timeout`.
+
+**Mobile Ledger support survey (2026-11-08), see WALLET_INTEGRATION.md §7.** Code searches for `package.json` dependents:
+- `"@ledgerhq/react-native-hid"`: 28 hits, incl. bitpay/bitpay-app, Emurgo/yoroi, perawallet/pera-react-native, helium/wallet-app, CityOfZion/neon-wallet-mobile, tonwhales/wallet, xarmian/voi_wallet, MoonletLabs/wallet-app, SwissBitcoinPay/app, casperholders-mobile, TanglePay-Mobile, makkii.
+- `"device-transport-kit-react-native-hid"`: 6 hits: AmbireTech/extension (mobile), LedgerHQ/device-sdk-ts, LedgerHQ/ledger-live.
+- `"@ledgerhq/react-native-hw-transport-ble"`: ~60, incl. MetaMask, Rainbow, Rabby, BitPay, Yoroi, Lace, Keplr forks, Backpack forks, Station, Pera, Helium.
+- `"device-transport-kit-react-native-ble"`: 17, incl. MetaMask, safe-global/safe-wallet-monorepo, ava-labs/core-mobile, AmbireTech/extension, OneKeyHQ/hardware-js-sdk.
+
+No public Coinbase Wallet help page on mobile Ledger support was found.

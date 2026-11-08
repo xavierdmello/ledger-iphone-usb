@@ -258,7 +258,7 @@ Prompted by reports that a stock Nano S Plus can act like a YubiKey. The reports
 
 **Can it sign for Ethereum?** Not for the user's account.
 - `PATH_APP_LOAD_PARAMS = "2152157255'"` (`0x80475047'`), so `44'/60'` is off limits to the OS derivation call. Same seed, different keys.
-- It *can* make an unrelated secp256k1 key and sign a raw 32-byte digest with PSO:CDS (`r||s`, `gpg_sign`). A host could wrap that into a testnet transaction for a new address, working out the recovery ID and low-s itself. But the screen shows only "Signature", never the transaction, so it's **blind signing**. It's a possible demo only, doesn't meet D1, and is unsuitable for real funds. Untested.
+- It *can* make an unrelated secp256k1 key and sign a raw 32-byte digest with PSO:CDS (`r||s`, `gpg_sign`). A host could wrap that into a transaction for a new address, working out the recovery ID and low-s itself. But the screen shows only "Signature", never the transaction, so it's **blind signing**. It's a possible demo only, doesn't meet D1, and is unsuitable for real funds. Untested.
 
 ---
 
@@ -440,3 +440,22 @@ Sources: `IronicDeGawd/EthOnline2026-Amulet/tools/fake-ledger/fake_nano_x.py` [V
 | Q9 | How does a current-SDK app set the VID/PID override (`usbd_ledger_init_data`)? | Read the SDK |
 | Q10 | Would Ledger accept `ENABLE_USB_CCID = 1` in official apps? Desktop side effects: Windows smart-card driver pop-ups, macOS probing | Test on Windows/macOS; ask Ledger |
 | Q11 | Does Ledger Live overwrite a sideloaded "Ethereum" app during updates? | Observe |
+
+---
+
+## 10. Wallet integration research (2026-11-08)
+
+Full report, per-wallet map and search log: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md). Key findings:
+
+- **DMK is Ledger's current connection library; legacy RN transports are deprecated.** `@ledgerhq/react-native-hw-transport-ble` → "Use @ledgerhq/device-transport-kit-react-native-ble"; `@ledgerhq/react-native-hid` → "Use …-react-native-hid". `@ledgerhq/hw-transport` now lives in `LedgerHQ/ts-libs`. Ledger's native Swift/Kotlin BLE SDKs are archived. [V] (npm metadata, GitHub)
+- **DMK `rn-hid` is Android-only but built for an iOS module.** `RNHidTransportFactory.ts`: `isSupported = Platform.OS === "android"`. `NativeModuleWrapper.ts` comments that it exists for "the (future) iOS native module". The native module `LDMKTransportHIDModule` receives raw APDUs as base64; HID framing is done natively. So a Swift CryptoTokenKit module only has to call `transmit`. [V] (`device-sdk-ts@44ea470`)
+- **Ledger Live Mobile already adds `RNHidTransportFactory` on iOS** (`libs/live-dmk-mobile/src/hooks/useDeviceManagementKit.tsx`), and `SelectDevice2/index.tsx` lists HID devices with no platform check. Gating left: `NOT_SUPPORTED_DEVICES_IOS = [nanoS, nanoSP]` in `screens/Onboarding/steps/deviceSelection.tsx`, plus an iOS special case in `TranslatedError.tsx`. [V] (`ledger-live@8baa24b`)
+- **MetaMask Mobile:** DMK path behind a flag that defaults off. `new LedgerDmkBridge({ transportFactory: RNBleTransportFactory })` takes a single factory (`keyrings.ts:98`; `MetaMask/accounts` `ledger-dmk-bridge.ts`). The QR-hardware scanner is camera-only (vision-camera, no photo import found). The license is source-available, not open source. [V]
+- **Rabby Mobile:** `LedgerKeyring` takes `getTransport` + `transportType: 'ble' | 'hid'`; the app passes `TransportBLE.open` (`getKeyringParams.ts`). It's the cleanest seam for a CCID transport. The repo has no license. [V]
+- **Rainbow:** GPL-3.0; legacy `TransportBLE.open(deviceId)` in 3 places. [V]
+- **SDK `master` defines `CCID_SLOT_STATUS_CMD_TIME_EXTENSION_REQUESTED = 0x80` but never uses it** (`lib_ccid/include/ccid_types.h:70`). Our time-extension patch is new. [V] (`ledger-secure-sdk@4247a63`)
+- **Ledger contribution policy:** Ledger Live accepts "bug fixes and invited contributions only"; DMK is "mostly accepting bugfix contributions" and requires signed commits; SDK and app-ethereum have only PR templates. No CLA found. [V]
+- **No existing Ledger issue or PR mentions CCID on iOS, smart-card mode for ETH, or time extensions** (GitHub issue search, 0 hits). The only related public item: app-security-key #21, where a Nano S Plus works as a FIDO key on an iPhone over OTG. [V titles]
+- **Same-phone BLE loopback (our app as a fake Nano X to other apps on the same iPhone):** no source found either way. Prior knowledge says a phone doesn't receive its own advertisements. [K/?] Needs a one-hour test.
+- **CryptoTokenKit inside a Safari Web Extension's native handler:** unknown. [?]
+- **Dashboard has no CCID**, so app management, Genuine Check and firmware can't work over iPhone USB in any wallet. Only open CCID apps are reachable. [V from PLAN/E1d behavior + §3.3]

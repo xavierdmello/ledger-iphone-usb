@@ -102,3 +102,55 @@ Every external source used in the founding research session (2026-11-04). Tags: 
 - [S] Ledger VS Code extension docs (sideloading): https://developers.ledger.com/docs/device-app/beginner/vscode-extension
 - [S] Ledger embedded tools docs (unsigned apps, developer certificate): https://developers.ledger.com/docs/device-app/develop/tools
 - [S] Community Nano S Plus sideload guide: https://github.com/MudwoodLabs/radiant-ledger-guide
+
+## Added 2026-11-08 (wallet integration research, see WALLET_INTEGRATION.md)
+
+- [V] DMK repo (`device-sdk-ts`, read at `44ea470`): https://github.com/LedgerHQ/device-sdk-ts
+- [V] DMK Transport interface: https://github.com/LedgerHQ/device-sdk-ts/blob/develop/packages/device-management-kit/src/api/transport/model/Transport.ts
+- [V] DMK rn-hid NativeModuleWrapper: https://github.com/LedgerHQ/device-sdk-ts/blob/develop/packages/transport/rn-hid/src/api/transport/NativeModuleWrapper.ts
+- [V] DMK rn-hid factory (Android-only gate): https://github.com/LedgerHQ/device-sdk-ts/blob/develop/packages/transport/rn-hid/src/api/RNHidTransportFactory.ts
+- [V] DMK CONTRIBUTING: https://github.com/LedgerHQ/device-sdk-ts/blob/develop/CONTRIBUTING.md
+- [V] Ledger Live CONTRIBUTING: https://github.com/LedgerHQ/ledger-live/blob/develop/CONTRIBUTING.md
+- [V] Ledger Live Mobile registerTransports: https://github.com/LedgerHQ/ledger-live/blob/develop/apps/ledger-live-mobile/src/services/registerTransports.ts
+- [V] live-dmk-mobile useDeviceManagementKit: https://github.com/LedgerHQ/ledger-live/blob/develop/libs/live-dmk-mobile/src/hooks/useDeviceManagementKit.tsx
+- [V] Ledger Live onboarding iOS gating: https://github.com/LedgerHQ/ledger-live/blob/develop/apps/ledger-live-mobile/src/screens/Onboarding/steps/deviceSelection.tsx
+- [V] SDK `ccid_types.h` (unused time-extension constant): https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/lib_ccid/include/ccid_types.h
+- [V] SDK PR template (API_LEVEL cherry-pick): https://github.com/LedgerHQ/ledger-secure-sdk/blob/master/.github/pull_request_template.md
+- [V] app-ethereum PR template: https://github.com/LedgerHQ/app-ethereum/blob/master/.github/pull_request_template.md
+- [V] `LedgerHQ/ts-libs` (new home of `hw-transport`): https://github.com/LedgerHQ/ts-libs
+- [V] npm deprecation notices: https://www.npmjs.com/package/@ledgerhq/react-native-hw-transport-ble , https://www.npmjs.com/package/@ledgerhq/react-native-hid
+- [V] Archived Ledger native SDKs: https://github.com/LedgerHQ/hw-transport-ios-ble , https://github.com/LedgerHQ/hw-transport-android-ble
+- [V] Ledger Button / Wallet Provider README: https://github.com/LedgerHQ/ledger-button-public
+- [V] app-security-key #21 (Nano S Plus + iPhone OTG FIDO): https://github.com/LedgerHQ/app-security-key/issues/21
+- [V] SDK CCID PRs #1162, #499: https://github.com/LedgerHQ/ledger-secure-sdk/pull/1162 , https://github.com/LedgerHQ/ledger-secure-sdk/pull/499
+- [V] MetaMask Mobile (read at `bb6ce31`; LICENSE, `app/core/Engine/wallet-init/keyrings.ts`, `app/core/Ledger/*`, `UI/QRHardware`): https://github.com/MetaMask/metamask-mobile
+- [V] MetaMask LedgerDmkBridge: https://github.com/MetaMask/accounts/blob/main/packages/keyring-eth-ledger-bridge/src/dmk/ledger-dmk-bridge.ts
+- [V] Rainbow (read at `2101aaf`; `src/features/hardware-wallet`): https://github.com/rainbow-me/rainbow
+- [V] Rabby Mobile (`c8bd2f5`; `packages/eth-keyring-ledger/src/LedgerKeyring.ts`, `apps/mobile/src/core/utils/getKeyringParams.ts`): https://github.com/RabbyHub/rabby-mobile
+- [S] Yubico — CryptoTokenKit extension on iOS: https://www.yubico.com/blog/how-to-implement-a-cryptotokenkit-extension-on-ios/
+- [S] Apple forums — CryptoTokenKit extension accessing External Accessory: https://developer.apple.com/forums/thread/654074
+- [S] Apple — Core Bluetooth overview (roles): https://developer.apple.com/library/archive/documentation/NetworkingInternetWeb/Conceptual/CoreBluetooth_concepts/CoreBluetoothOverview/CoreBluetoothOverview.html
+- [S] Keystone × MetaMask Mobile (camera↔screen flow): https://support.keyst.one/3rd-party-wallets/eth-and-web3-wallets-keystone/metamask-mobile
+- [S] SubWallet Keystone guide (photo upload, contrast): https://docs.subwallet.app/main/mobile-app-user-guide/cold-wallet-management/connect-keystone-devices
+- [S] Ledger Nano S Plus shop page (no iOS): https://shop.ledger.com/products/ledger-nano-s
+
+## Added 2026-11-08 (mobile Ledger support survey, WALLET_INTEGRATION.md §7)
+
+- [V] Ambire mobile transport service: https://github.com/AmbireTech/extension/blob/main/src/mobile/services/ledger/ledgerTransportService.ts
+- [V] Safe{Wallet} mobile DMK service: https://github.com/safe-global/safe-wallet-monorepo/blob/dev/apps/mobile/src/services/ledger/ledger-dmk.service.ts
+- [V] Core mobile LedgerService: https://github.com/ava-labs/core-mobile/blob/main/packages/core-mobile/app/services/ledger/LedgerService.ts
+- [V] BitPay app (Ledger import/pair screens): https://github.com/bitpay/bitpay-app
+- [S] Phantom help, Ledger on mobile: https://help.phantom.com/hc/en-us/articles/16519871097875
+- [S] Phantom blog, Ledger mobile support: https://phantom.com/learn/blog/phantom-ledger-mobile-support
+- [S] Exodus × Ledger: https://www.exodus.com/ledger
+- [S] Zerion help, Ledger: https://help.zerion.io/en/articles/9630805-connect-your-ledger-device-to-zerion
+- [S] Solflare docs, connect Ledger: https://docs.solflare.com/solflare/onboarding/mobile/connect-a-ledger-wallet
+- [S] Xverse help, Ledger on mobile: https://support.xverse.app/hc/en-us/articles/46388768007693-How-to-Connect-Your-Ledger-to-Xverse-on-Mobile
+- [S] Keplr mobile Ledger guide: https://keplr.crunch.help/en/new-keplr-mobile-guides/connecting-ledger-mobile
+- [S] Rabby, connecting your Ledger: https://support.rabby.io/en/articles/14195191-connecting-your-ledger
+- [S] Trust Wallet Ledger FAQ: https://community.trustwallet.com/t/using-trust-wallet-with-your-ledger-hardware-wallet-frequently-asked-questions-faq/680818
+- [S] Ledger blog, MetaMask Mobile: https://ledger.com/blog-you-can-now-use-your-ledger-with-metamask-mobile
+- [S] Criptonoticias, MetaMask Bluetooth (Android note): https://criptonoticias.com/seguridad-bitcoin/ledger-protege-wallets-moviles-metamask-bluetooth
+- [S] Nova Wallet, Nano S/S Plus Android-only: https://docs.novawallet.io/nova-wallet-wiki/wallet-management/hardware-wallets/ledger-devices/add-ledger-nano-s-or-nano-s-plus-account-to-nova-wallet-android-only
+- [S] Pera roadmap, USB for Nano S: https://roadmap.perawallet.app/feature-requests/p/enable-usb-connectivity-for-ledger-nano-s
+- [S] Ledger support, Nano X Bluetooth/OTG (iOS USB unsupported): https://support.ledger.com/article/360019138694-zd

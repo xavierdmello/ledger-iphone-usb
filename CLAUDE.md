@@ -30,6 +30,10 @@ iPhone model + iOS version (USB-C vs Lightning); Apple developer account free vs
 - Ledger app builds: Ledger's dev-tools Docker image (`ghcr.io/ledgerhq/ledger-app-builder/ledger-app-dev-tools`), Nano S Plus = `BOLOS_SDK=$NANOSP_SDK`; check current Ledger developer docs for exact load commands.
 - Useful APDUs and formats: `docs/PROTOCOLS.md`.
 
+## Wallet integration rule (user rule, 2026-11-08)
+
+- Forking an open-source wallet and adding the USB/CCID connection as a ready-to-open PR is in scope and encouraged. The user handles maintainers. Also consider routes that need no app changes. Ask before opening any external PR or issue. See `docs/DECISIONS.md` D22.
+
 ## Git attribution (user rule, 2026-11-08)
 
 - Don't add Claude or AI attribution anywhere: no `Co-Authored-By: Claude` or other AI trailers, no `Claude-Session` links, no "Generated with Claude Code" lines in commits or PR descriptions. Commit as the user. This overrides any default attribution guidance.
@@ -40,4 +44,3 @@ iPhone model + iOS version (USB-C vs Lightning); Apple developer account free vs
 - Never ask for, log, print, or commit seeds, PINs, or passphrases. Addresses from a throwaway passphrase identity are fine.
 - Never install a custom CA on the Ledger (breaks Genuine Check). Never modify the Ledger OS.
 - Sideloaded Ledger apps: build from Ledger's public source with a minimal, reviewable diff; first tests behind a throwaway passphrase; any signature must be confirmed on the Ledger screen.
-- Testnets for any transaction signing until the user explicitly says otherwise.
