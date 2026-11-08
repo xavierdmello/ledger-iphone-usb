@@ -10,48 +10,68 @@ Currently supported: **Ledger Nano S Plus**.
 
 ## FAQ
 
-### How do I use a Ledger Nano S Plus on iPhone?
+<details>
+<summary><b>How do I use a Ledger Nano S Plus on iPhone?</b></summary>
+<br>
 
-Not officially, yet. The Nano S Plus has no Bluetooth, and Ledger Wallet on iPhone only connects over Bluetooth. This project shows it works over a USB-C cable: in Ledger Wallet itself, in a Ledger USB demo app with a built-in dApp browser, and over WalletConnect, all signing with the Nano S Plus plugged straight into the iPhone.
+It isn't official yet: the Nano S Plus has no Bluetooth, and Ledger Wallet on iPhone only connects over Bluetooth. This project shows it works over a USB-C cable.
 
-You have two options:
+- **Get it made official:** see *How can I help get this shipped?* below.
+- **Use it now:** see *Can I try it?* below.
 
-- **Wait for it to go official, and help make that happen:** see [How can I help get this shipped?](#how-can-i-help-get-this-shipped)
-- **Use it now:** install the modified Ethereum app on your Ledger and the Ledger USB app on your iPhone. See [Can I try it?](#can-i-try-it)
+</details>
 
-### How does it work?
+<details>
+<summary><b>How does it work?</b></summary>
+<br>
 
-iPhones can't talk to arbitrary USB devices, but since iOS 16 they can talk to USB **smart-card readers**. Ledger's own software already includes a smart-card mode, so a small change to the Ethereum app on the Ledger makes the iPhone see it as a smart-card reader. From there, the iPhone sends the Ledger the same commands it would get from a computer. Every transaction is still shown and approved on the Ledger's screen.
+iPhones can talk to USB **smart-card readers**. A small change to the Ledger's Ethereum app makes the iPhone see the Ledger as one. You still approve everything on the Ledger's screen.
 
-### Is it safe?
+</details>
 
-The idea is safe, and the way you try it today has trade-offs. Your keys never leave the Ledger, and you approve every signature on its screen, just like normal. But trying it today means installing a **modified Ethereum app** on your Ledger:
+<details>
+<summary><b>Is it safe?</b></summary>
+<br>
+
+Your keys stay on the Ledger, and you confirm every signature on it. For now it needs a **modified Ethereum app**:
 
 - Ledger shows it as **not genuine** when you install it.
-- It replaces the official Ethereum app until you reinstall that from Ledger Wallet.
-- A modified app has access to that device's keys. **Use a spare Ledger, or a fresh passphrase with no real funds.**
+- It replaces the official Ethereum app; reinstall that from Ledger Wallet any time.
+- **Use a spare Ledger, or a fresh passphrase with no real funds.**
 
-The modified app is Ledger's open-source Ethereum app with a three-line change, built from public source. If Ledger ships this officially, none of these caveats apply.
+If Ledger ships this officially, these caveats go away.
 
-### Why does this exist?
+</details>
 
-To show Ledger that this works, so they ship it in the official Ethereum app and Ledger Wallet. Millions of Nano S Plus owners can't use their device with an iPhone today, and the fix is small. This isn't meant to become an unofficial side app. The demo app is just proof.
+<details>
+<summary><b>Why does this exist?</b></summary>
+<br>
 
-### How can I help get this shipped?
+To prove it works, so Ledger ships it in the official app. This isn't an unofficial wallet; the demo app is just proof.
+
+</details>
+
+<details>
+<summary><b>How can I help get this shipped?</b></summary>
+<br>
 
 - ❤️ Like and repost the announcement on X: *link coming soon*
 - 👍 Upvote the request on Ledger's GitHub: *link coming soon*
 - 💬 Tell [@Ledger](https://x.com/Ledger) you want USB on iPhone
 
-### Can I try it?
+</details>
 
-Yes, if you're comfortable sideloading:
+<details>
+<summary><b>Can I try it?</b></summary>
+<br>
 
-1. Install the modified Ethereum app on your Nano S Plus from a Mac or PC. Get it from the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
-2. Install **Ledger USB** on your iPhone with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io), using the `.ipa` from the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
-3. Plug the Ledger into the iPhone, unlock it, open the Ethereum app, and open Ledger USB.
+1. Install the modified Ethereum app on your Nano S Plus from a Mac or PC.
+2. Install **Ledger USB** on your iPhone with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io).
+3. Plug in the Ledger, unlock it, open Ethereum, and open Ledger USB.
 
-You need an iPhone with USB-C (iPhone 15 or newer). Lightning iPhones with an adapter are untested.
+Both files are on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases). You need a USB-C iPhone (iPhone 15 or newer).
+
+</details>
 
 ---
 
