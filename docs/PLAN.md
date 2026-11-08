@@ -12,7 +12,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 **Where this stands:** the technical unknowns are answered: iOS accepts the Ledger as a reader, signing works, and time extensions fix the ~5 s timeout (E1–E8). The demo app is a tabbed dApp browser with WalletConnect, a portfolio and any EVM network (D27, D28). What's left is known engineering plus Ledger's buy-in. Research behind this: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md).
 
-### 1. Ledger Live fork with USB support built in
+### 1. Ledger Live fork with USB support built in — DONE 2026-11-08 (E9, D35)
 - **DMK iOS module first:** a Swift CryptoTokenKit native module for `@ledgerhq/device-transport-kit-react-native-hid`, under its existing `NativeModuleWrapper` contract (WALLET_INTEGRATION §2.3). Test it in DMK's own `apps/mobile` sample on the iPhone. Ledger Live, Ambire, MetaMask (DMK path), Safe and Core all build on DMK, so this one piece reaches the most wallets.
 - **Then the Ledger Live Mobile (Ledger Wallet) fork:** bump to the module and remove `NOT_SUPPORTED_DEVICES_IOS`.
 - **Expect limits:** My Ledger, Genuine Check and firmware updates won't work over CCID, because the dashboard has none. The pitch is "Nano S Plus in Ledger Wallet on iPhone over USB-C."
@@ -42,7 +42,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ## Current status (last updated 2026-11-08) — start here if picking this up cold
 
-**Where we are:** 0→1 is done, and so is the hardware groundwork. **Roadmap step 1 is built, not yet on hardware:** the DMK iOS module (`~/forks/device-sdk-ts`, D31) and the Ledger Live fork that uses it (`~/forks/ledger-live`, D32) are both on branches named `ios-ccid-transport`. Ledger Wallet (the fork) is installed on the iPhone and connects to the Nano S Plus over USB-C (E9). Android-parity audit done (D33). Still to confirm on hardware: adding an ETH account, Receive and Send in Ledger Wallet. Next, when the user is at the Mac: sign in to Xcode, then sign, install and try Ledger Wallet with the Nano S Plus (RUNBOOK §5b), and push both branches to the user's forks. Commands are in [`RUNBOOK.md`](RUNBOOK.md) §5a–5b.
+**Where we are:** 0→1 is done, and so is the hardware groundwork. **Roadmap step 1 is done (user, 2026-11-08, D35). Next is step 2: dress up the repo and publish.** The DMK iOS module (`~/forks/device-sdk-ts`, D31) and the Ledger Live fork that uses it (`~/forks/ledger-live`, D32) are both on branches named `ios-ccid-transport`. Ledger Wallet (the fork) is installed on the iPhone and connects to the Nano S Plus over USB-C (E9). Android-parity audit done (D33). Not logged yet: adding an ETH account, Receive and Send in Ledger Wallet. Record them in EXPERIMENTS when tried; they are wanted for the step 2 demo video. Branches are pushed to the user's forks ([`FORKS.md`](FORKS.md)). Commands are in [`RUNBOOK.md`](RUNBOOK.md) §5a–5b.
 
 - **Transport works:** the iPhone 16 Plus reads the address over USB-C on a free account with no entitlement: silently in 539 ms (E3), or confirmed on the device in 3.1 s (E4). It matches the official app (E5).
 - **Signing works:** a Sepolia transfer was signed and broadcast (E6), and the user sent more test transactions afterwards.

@@ -241,3 +241,8 @@ The user set the adoption roadmap to three steps, replacing the six-step version
 - The SDK fix is ported to `master` and only compile-tested there. The v27.1.5 patch remains the hardware-tested reference.
 - The patch files stay in `ledger/` to pin the tested build. Nothing has been sent upstream.
 
+
+### D35 — Roadmap step 1 is done (2026-11-08)
+- The user declared step 1 done after Ledger Wallet (the fork) connected to the Nano S Plus over USB-C on the iPhone (E9).
+- Account, Receive and Send in Ledger Wallet aren't logged yet. They aren't blockers; capture them while recording the step 2 demo video.
+- Next: roadmap step 2 (dress up the repo, publish the iPhone app and the patched Ethereum app).
