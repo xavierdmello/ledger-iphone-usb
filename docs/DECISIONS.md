@@ -172,14 +172,23 @@ The user asked for research on no-mod routes, Ledger's libraries, a per-wallet m
 - **Home stretch:** yes technically; no for adoption, which depends on Ledger shipping CCID in signed apps.
 - **Roadmap** recorded in PLAN.md "Adoption roadmap": demo polish → DMK iOS module → Ledger Live fork → clean up SDK/ETH patches → pitch (with approval) → wallet forks, starting with Ambire.
 
-### D24 — dApp browser app, shipped untested at the user's request (2026-11-08)
+### D27 — dApp browser app, shipped untested at the user's request (2026-11-08)
 - LedgerProbe is now a tabbed dApp browser: a home screen (Google search, dApp tiles with each site's own icon, add/remove by long-press, wallet card with address, balance and network), Safari-style bottom toolbar, tab switcher, and remembered tabs. The Probe screen is gone from the UI; `ContentView.swift` stays for debugging.
 - Wallet behavior: an injected EIP-1193/EIP-6963 provider for any EVM network; connecting is automatic; a "Connect your Ledger" card waits, checking every second, when the Ledger is unplugged, locked or not in the Ethereum app, instead of failing the site's request.
 - MetaMask compatibility (opt-in): presents as MetaMask's in-app browser and answers MetaMask's Multichain API over `window.postMessage` (`metamask-multichain-provider` and `metamask-provider` streams). app.metamask.io connected in the Simulator with a stand-in address.
 - WalletConnect via Reown WalletKit 2.4.0 (project ID in `WalletConnectService.swift`, a public identifier), with a home-screen tile, QR scanning, pasted or clicked `wc:` links, session approval and Ledger-backed requests. Uses our own Keccak-256 and a URLSession WebSocket.
 - **Not tested on hardware or in the Simulator beyond building**, because the user asked to ship without testing to save usage. Known gaps: no EIP-712 typed data, no WalletConnect one-click auth, no deep-link URL scheme registration.
 
-### D25 — More networks and a home-screen portfolio (2026-11-08, untested at the user's request)
+### D28 — More networks and a home-screen portfolio (2026-11-08, untested at the user's request)
 - Built-in networks now include Monad (143), MegaETH (4326), Unichain, BNB, Avalanche, Linea, Scroll, zkSync Era, Blast, Berachain, Sonic, Ink, Abstract, Soneium, Mantle, Zora, Celo, Gnosis, plus Monad Testnet (10143), MegaETH Testnet (6343) and Hoodi. IDs, native symbols, RPCs and explorers come from chainid.network. HyperEVM was left out because chain ID 999 maps to a different chain in that registry.
 - Sites switch the app's network with `wallet_switchEthereumChain`; unknown chains go through `wallet_addEthereumChain` with a confirmation. Added networks and the selected network persist across launches.
 - Home screen: an assets card with the native balance (in the chain's own symbol), custom ERC-20s added by contract address (symbol and decimals read on-chain), and Send for either, signed on the Ledger.
+
+### D29 — Roadmap set by the user (2026-11-08)
+The user set the adoption roadmap to three steps, replacing the six-step version from D26:
+1. A Ledger Live (Ledger Wallet) iOS fork with USB support built in.
+2. Dress up the repo; publish the demo iPhone app (TestFlight or whatever lets people sideload it) and make the patched Ethereum app sideloadable and published.
+3. Open an issue in Ledger's repo and contact Ledger to get it merged; go public with a Twitter/X post.
+- This changes D26's advice on the Ethereum app: the user wants it published, not only buildable from source. The docs still warn testers to use a test device, since a sideloaded app can use that device's keys.
+- The DMK iOS module and the patch cleanup are now parts of steps 1 and 3, not separate steps.
+- Outward-facing actions (publishing, issues, PRs, emails, posts) still need the user's go-ahead each time.

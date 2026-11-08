@@ -8,23 +8,35 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ---
 
-## Adoption roadmap (added 2026-11-08) — what comes after 0→1
+## Adoption roadmap (set by the user 2026-11-08, D29) — what comes after 0→1
 
-**Where this stands:** the technical unknowns are answered: iOS accepts the Ledger as a reader, signing works, and time extensions fix the ~5 s timeout (E1–E8). What's left is known engineering. **Adoption is not the home stretch:** it depends on Ledger shipping CCID in its signed apps, which is their roadmap and timeline, then each wallet on its own schedule. Research behind this: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md); decisions D24–D26.
+**Where this stands:** the technical unknowns are answered: iOS accepts the Ledger as a reader, signing works, and time extensions fix the ~5 s timeout (E1–E8). The demo app is a tabbed dApp browser with WalletConnect, a portfolio and any EVM network (D27, D28). What's left is known engineering plus Ledger's buy-in. Research behind this: [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md).
 
-1. **Polish the demo app, plus a reproducible Ledger build and a demo video.**
-   - The realistic audience is developers and Ledger staff. Everyone else gets the video.
-   - **Ledger side:** testers must sideload our patched Ethereum app (build tools or Docker, PIN entry, "not genuine" warning, Nano S/S Plus only). Publish source, exact build steps and the expected hash so people **build it themselves**, and tell them to use a test device. Don't hand out our binary for devices that may hold real funds.
-   - **iPhone side:** free Personal Team installs expire after 7 days and only reach devices plugged into Xcode. Letting others install needs a paid Apple developer account ($99/yr) and TestFlight; external testers need a light App Review. Check the smart-card entitlement at the same time.
-2. **DMK iOS module.** A Swift CryptoTokenKit native module for `@ledgerhq/device-transport-kit-react-native-hid`, under its existing `NativeModuleWrapper` contract (WALLET_INTEGRATION §2.3). Test it in DMK's own `apps/mobile` sample on the iPhone. This is the key deliverable: Ledger Live, Ambire, MetaMask (DMK path), Safe and Core all build on it.
-3. **Ledger Live Mobile fork** on top of the module: a dependency bump and removing `NOT_SUPPORTED_DEVICES_IOS`. Expect My Ledger, Genuine Check and firmware updates not to work, because the dashboard has no CCID. The pitch is "Nano S Plus in Ledger Wallet on iPhone over USB-C".
-4. **Clean up the two device-side patches:**
-   - **SDK time-extension fix:** against `master` plus the API_LEVEL_27 cherry-pick, with tests. Framed as a bug fix, which fits Ledger's "bug fixes only" policy.
-   - **app-ethereum CCID flags:** rebased on current `master`.
-5. **Pitch to Ledger, only with the user's go-ahead.** One issue with the video and links to the branches, asking for an invitation for the Ethereum flags, the DMK module and Ledger Live.
-6. **Wallet forks.** Tier 1 is **Ambire**, which already adds DMK's USB transport on every platform. Then MetaMask's DMK path, Safe and Core; then the Android-USB wallets (BitPay, Yoroi, Pera…); then Rabby and Rainbow. See WALLET_INTEGRATION §7.
+### 1. Ledger Live fork with USB support built in
+- **DMK iOS module first:** a Swift CryptoTokenKit native module for `@ledgerhq/device-transport-kit-react-native-hid`, under its existing `NativeModuleWrapper` contract (WALLET_INTEGRATION §2.3). Test it in DMK's own `apps/mobile` sample on the iPhone. Ledger Live, Ambire, MetaMask (DMK path), Safe and Core all build on DMK, so this one piece reaches the most wallets.
+- **Then the Ledger Live Mobile (Ledger Wallet) fork:** bump to the module and remove `NOT_SUPPORTED_DEVICES_IOS`.
+- **Expect limits:** My Ledger, Genuine Check and firmware updates won't work over CCID, because the dashboard has none. The pitch is "Nano S Plus in Ledger Wallet on iPhone over USB-C."
+- **Later wallet forks:** Ambire first, which already uses DMK's USB transport elsewhere; then MetaMask's DMK path, Safe and Core; then Rabby and Rainbow (WALLET_INTEGRATION §7).
 
-**Optional side quests, off the critical path:** WalletConnect in our app; the same-phone Bluetooth loopback test (~1–2% chance the whole chain works).
+### 2. Dress up the repo and publish both apps
+- **Repo:** a README that explains the project in a minute, with the demo video, screenshots, a "try it" section, and clear warnings.
+- **iPhone app:** TestFlight, or whatever lets people install it themselves.
+  - Free Personal Team installs expire after 7 days and only reach devices connected to Xcode, so TestFlight needs a paid Apple developer account ($99/yr).
+  - External TestFlight testers need a light App Review; check that the smart-card permission passes it.
+  - A plain unsigned build in GitHub Releases is a fallback for AltStore/SideStore users.
+- **Patched Ethereum app:** publish it so people can sideload it.
+  - Ship the exact source commit, the two patches, build steps and the expected hash, plus a prebuilt release for people who won't run Docker, with the load command.
+  - Warn clearly: Nano S/S Plus only; PIN entry and a "not genuine" warning on install; it replaces the official Ethereum app; use a test device or a fresh passphrase, because a sideloaded app can use that device's keys.
+
+### 3. Get Ledger to merge it, and go public
+- **Clean up the device-side patches first:**
+  - SDK time-extension fix: against `master` plus the API_LEVEL_27 cherry-pick, with tests. Framed as a bug fix, which fits Ledger's "bug fixes only" policy.
+  - app-ethereum CCID flags: rebased on current `master`.
+- **Open an issue** in Ledger's repo with the video and links to the branches, asking how they'd like it contributed (SDK fix, Ethereum flags, DMK module, Ledger Live). Contact Ledger's developer relations alongside it.
+- **Go public:** a Twitter/X post with the demo video and repo link, timed with or after the issue.
+- **Every outward step needs the user's go-ahead:** publishing, issues, PRs, emails and posts.
+
+**Optional side quests, off the critical path:** EIP-712 typed-data signing in the demo app; the same-phone Bluetooth loopback test (~1–2% chance the whole chain works).
 
 ---
 
