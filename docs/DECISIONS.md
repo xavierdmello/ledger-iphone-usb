@@ -136,3 +136,8 @@ The user asked for a skeptical review of work by another agent (GLM).
 - **Corrected in docs:** stale README status, an overclaim about D15's odds, and A4 marked as passing in E4 and E6. A4 is still false; those runs only finished inside the limit.
 - **Not fixed:** a transaction is still signed without first checking that the balance covers it; recipient addresses aren't checksum-checked. Both are acceptable for this testnet demo.
 - **Resolved:** the on-chain nonce was 4 because the user made more test transactions themself, and they report those worked. Only E6 was individually verified.
+
+### D21 — Time extensions fix the 5 s limit (2026-11-08)
+- The SDK patch (`ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`) in an OpenPGP build kept a silent wait alive for 110 s on the Mac (E7) and 11.8 s on the iPhone (E7b). Before the patch, both failed at about 5.1 s. So D17 option 2 works, and the polling fallback isn't needed for now.
+- The user chose to put it into the Ethereum build without a longer iPhone wait test, assuming iOS keeps honoring it. If a long Ethereum review fails on iPhone, test that first.
+- The fix stays in the USB layer; no signing or review code changes.
