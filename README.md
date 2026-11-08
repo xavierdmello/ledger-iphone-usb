@@ -1,4 +1,4 @@
-# Ledger Nano S Plus on iPhone over USB-C
+# Ledger on iPhone over USB
 
 <!-- HERO IMAGE: iPhone + Nano S Plus connected by a USB-C cable -->
 
@@ -8,7 +8,7 @@ Currently supported: **Ledger Nano S Plus**.
 
 <!-- DEMO VIDEO -->
 
-## How to use a Ledger Nano S Plus on iPhone
+## How to use
 
 You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Both downloads are on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
 
@@ -21,10 +21,7 @@ You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Both downloads a
 
 ### How do I use a Ledger Nano S Plus on iPhone?
 
-It isn't official yet: the Nano S Plus has no Bluetooth, and Ledger Wallet on iPhone only connects over Bluetooth. This project shows it works over a USB-C cable.
-
-- **Use it now:** follow [How to use a Ledger Nano S Plus on iPhone](#how-to-use-a-ledger-nano-s-plus-on-iphone).
-- **Help make it official:** see [How can I help get this shipped?](#how-can-i-help-get-this-shipped)
+Follow [How to use](#how-to-use) above.
 
 ### Does Ledger Wallet (Ledger Live) work with a Nano S Plus on iPhone?
 
