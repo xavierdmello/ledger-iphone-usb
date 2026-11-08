@@ -36,6 +36,15 @@ enum LedgerError: LocalizedError {
         if case .status(0x6985) = self { return true }
         return false
     }
+
+    /// Unplugged, locked, or the Ethereum app isn't open: worth waiting for the user rather than failing.
+    var isNotReady: Bool {
+        switch self {
+        case .noReader, .noCard, .sessionRefused: return true
+        case .status(let sw): return [0x5515, 0x6982, 0x6D00, 0x6E00, 0x6511, 0x6E01].contains(sw)
+        case .badResponse: return false
+        }
+    }
 }
 
 struct LedgerSignature {

@@ -1,248 +1,46 @@
-// A minimal dApp browser: WKWebView + the injected Ledger USB provider + native approvals.
+// The app's one screen: a tabbed dApp browser with a Safari-style bottom toolbar.
 
+import ReownWalletKit
 import SwiftUI
 import WebKit
 
-@MainActor
-final class BrowserController: NSObject, ObservableObject {
-    @Published var addressText = ""
-    @Published private(set) var title = ""
-    @Published private(set) var canGoBack = false
-    @Published private(set) var canGoForward = false
-    @Published private(set) var isLoading = false
-    /// A window opened by the page (window.open / target=_blank). Shown as a sheet so window.opener keeps working.
-    @Published var popup: WKWebView?
-    @Published var jsDialog: JSDialog?
-    @Published private(set) var metaMaskCompat = UserDefaults.standard.bool(forKey: "metaMaskCompat")
-
-    struct JSDialog: Identifiable {
-        let id = UUID()
-        let message: String
-        let isConfirm: Bool
-        let done: (Bool) -> Void
-    }
-
-    let webView: WKWebView
-    let wallet: WalletModel
-    private var observations: [NSKeyValueObservation] = []
-
-    /// The first entry is the start page.
-    static let bookmarks: [(String, String)] = [
-        ("Zerion", "https://app.zerion.io"),
-        ("DeBank", "https://debank.com"),
-        ("Zapper", "https://zapper.xyz"),
-        ("MetaMask Portfolio", "https://portfolio.metamask.io"),
-        ("Uniswap", "https://app.uniswap.org"),
-        ("MetaMask test dApp", "https://metamask.github.io/test-dapp/"),
-        ("Etherscan", "https://etherscan.io"),
-    ]
-
-    init(wallet: WalletModel) {
-        self.wallet = wallet
-        let config = WKWebViewConfiguration()
-        config.allowsInlineMediaPlayback = true
-        // Look like Safari: some sites treat unknown in-app browsers differently.
-        config.applicationNameForUserAgent = "Version/26.0 Mobile/15E148 Safari/604.1"
-        config.preferences.javaScriptCanOpenWindowsAutomatically = true
-        let controller = WKUserContentController()
-        config.userContentController = controller
-        webView = WKWebView(frame: .zero, configuration: config)
-        webView.allowsBackForwardNavigationGestures = true
-        if #available(iOS 16.4, *) { webView.isInspectable = true }  // Safari > Develop on the Mac can inspect pages
-        super.init()
-        installScripts()
-
-        controller.addScriptMessageHandler(BridgeHandler(owner: self), contentWorld: .page, name: ProviderScript.handlerName)
-        controller.add(DebugLog.Handler(), contentWorld: .page, name: DebugLog.handlerName)
-        webView.navigationDelegate = self
-        webView.uiDelegate = self
-        observations = [
-            webView.observe(\.url) { [weak self] wv, _ in
-                Task { @MainActor in self?.addressText = wv.url?.absoluteString ?? "" }
-            },
-            webView.observe(\.title) { [weak self] wv, _ in
-                Task { @MainActor in self?.title = wv.title ?? "" }
-            },
-            webView.observe(\.canGoBack) { [weak self] wv, _ in
-                Task { @MainActor in self?.canGoBack = wv.canGoBack }
-            },
-            webView.observe(\.canGoForward) { [weak self] wv, _ in
-                Task { @MainActor in self?.canGoForward = wv.canGoForward }
-            },
-            webView.observe(\.isLoading) { [weak self] wv, _ in
-                Task { @MainActor in self?.isLoading = wv.isLoading }
-            },
-        ]
-        wallet.emit = { [weak self] event, value in self?.emit(event, value) }
-        load(Self.bookmarks[0].1)
-    }
-
-    private func installScripts() {
-        let controller = webView.configuration.userContentController
-        controller.removeAllUserScripts()
-        if metaMaskCompat {
-            // MetaMask's SDK only uses the in-page provider inside "MetaMask's in-app browser": it checks for
-            // window.ReactNativeWebView and a user agent ending in "MetaMaskMobile". Otherwise it waits on the MetaMask app.
-            controller.addUserScript(WKUserScript(source: """
-                window.__ledgerUsbCompat = true;
-                if (!window.ReactNativeWebView) {
-                  window.ReactNativeWebView = { postMessage: function (m) {
-                    try { window.webkit.messageHandlers.ledgerUsbLog.postMessage("RNWV.postMessage " + String(m).slice(0, 380)); } catch (e) {}
-                  } };
-                }
-                """, injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
-        }
-        applyUserAgent()
-        controller.addUserScript(WKUserScript(source: ProviderScript.source,
-                                              injectionTime: .atDocumentStart, forMainFrameOnly: true, in: .page))
-        controller.addUserScript(WKUserScript(source: DebugLog.consoleScript,
-                                              injectionTime: .atDocumentStart, forMainFrameOnly: false, in: .page))
-        wallet.metaMaskCompat = metaMaskCompat
-    }
-
-    private func applyUserAgent() {
-        guard metaMaskCompat else { webView.customUserAgent = nil; return }
-        webView.customUserAgent = nil
-        webView.evaluateJavaScript("navigator.userAgent") { [weak self] result, _ in
-            guard let self, self.metaMaskCompat, let ua = result as? String else { return }
-            self.webView.customUserAgent = ua.hasSuffix("MetaMaskMobile") ? ua : ua + " MetaMaskMobile"
-            self.webView.reload()
-        }
-    }
-
-    func setMetaMaskCompat(_ on: Bool) {
-        metaMaskCompat = on
-        UserDefaults.standard.set(on, forKey: "metaMaskCompat")
-        installScripts()
-        if !on { webView.reload() }  // when on, applyUserAgent reloads once the user agent is set
-    }
-
-    func load(_ text: String) {
-        var s = text.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !s.isEmpty else { return }
-        if !s.contains("://") {
-            s = s.contains(".") && !s.contains(" ")
-                ? "https://" + s
-                : "https://www.google.com/search?q=" + (s.addingPercentEncoding(withAllowedCharacters: .urlQueryAllowed) ?? s)
-        }
-        guard let url = URL(string: s) else { return }
-        webView.load(URLRequest(url: url))
-    }
-
-    private func emit(_ event: String, _ value: Any) {
-        guard let e = Self.json(event), let v = Self.json(value) else { return }
-        webView.evaluateJavaScript("window.__ledgerUsbEmit && window.__ledgerUsbEmit(\(e), \(v))", in: nil, in: .page)
-    }
-
-    private static func json(_ value: Any) -> String? {
-        guard let data = try? JSONSerialization.data(withJSONObject: value, options: [.fragmentsAllowed]) else { return nil }
-        return String(data: data, encoding: .utf8)
-    }
-
-    fileprivate func handle(_ message: WKScriptMessage) async -> Any {
-        guard message.frameInfo.isMainFrame else {
-            return ["error": ["code": 4100, "message": "Requests from embedded frames aren't allowed."]]
-        }
-        let origin = message.frameInfo.securityOrigin
-        let originString = origin.port == 0 ? "\(origin.protocol)://\(origin.host)" : "\(origin.protocol)://\(origin.host):\(origin.port)"
-        guard let body = message.body as? [String: Any], let method = body["method"] as? String else {
-            return ["error": ["code": -32600, "message": "Invalid request"]]
-        }
-        let params = body["params"] as? [Any] ?? []
-        do {
-            let result = try await wallet.handle(method: method, params: params, origin: originString)
-            DebugLog.write("rpc \(originString) \(method) -> ok \(String(describing: result).prefix(160))")
-            return ["result": result]
-        } catch let e as ProviderError {
-            DebugLog.write("rpc \(originString) \(method) -> error \(e.code) \(e.message)")
-            return ["error": ["code": e.code, "message": e.message]]
-        } catch {
-            DebugLog.write("rpc \(originString) \(method) -> error \(error.localizedDescription)")
-            return ["error": ["code": -32603, "message": error.localizedDescription]]
-        }
-    }
-}
-
-/// Separate object so the user content controller doesn't retain the controller.
-private final class BridgeHandler: NSObject, WKScriptMessageHandlerWithReply {
-    weak var owner: BrowserController?
-    init(owner: BrowserController) { self.owner = owner }
-
-    @MainActor
-    func userContentController(_ userContentController: WKUserContentController,
-                               didReceive message: WKScriptMessage,
-                               replyHandler: @escaping @MainActor @Sendable (Any?, String?) -> Void) {
-        guard let owner else { replyHandler(nil, "browser closed"); return }
-        Task { @MainActor in
-            replyHandler(await owner.handle(message), nil)
-        }
-    }
-}
-
-extension BrowserController: WKNavigationDelegate, WKUIDelegate {
-    /// Real popups: the new view must use the given configuration so window.opener and postMessage work
-    /// (Coinbase's keys.coinbase.com, sign-in windows, wallet SDK popups).
-    func webView(_ webView: WKWebView, createWebViewWith configuration: WKWebViewConfiguration,
-                 for navigationAction: WKNavigationAction, windowFeatures: WKWindowFeatures) -> WKWebView? {
-        DebugLog.write("popup \(navigationAction.request.url?.absoluteString ?? "?")")
-        let child = WKWebView(frame: .zero, configuration: configuration)
-        if #available(iOS 16.4, *) { child.isInspectable = true }
-        child.uiDelegate = self
-        child.navigationDelegate = self
-        popup = child
-        return child
-    }
-
-    func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
-        DebugLog.write("nav \(webView === self.webView ? "main" : "popup") \(webView.url?.absoluteString ?? "?")")
-    }
-
-    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction,
-                 decisionHandler: @escaping @MainActor (WKNavigationActionPolicy) -> Void) {
-        // Deep links (metamask://, wc:, etc.) would otherwise fail silently; log them and let iOS open them.
-        if let url = navigationAction.request.url, let scheme = url.scheme?.lowercased(),
-           !["http", "https", "about", "data", "blob", "javascript"].contains(scheme) {
-            DebugLog.write("external link \(url.absoluteString.prefix(200))")
-            UIApplication.shared.open(url)
-            decisionHandler(.cancel)
-            return
-        }
-        decisionHandler(.allow)
-    }
-
-    func webViewDidClose(_ webView: WKWebView) {
-        if webView === popup { popup = nil }
-    }
-
-    func webView(_ webView: WKWebView, runJavaScriptAlertPanelWithMessage message: String,
-                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping () -> Void) {
-        jsDialog = JSDialog(message: message, isConfirm: false) { _ in completionHandler() }
-    }
-
-    func webView(_ webView: WKWebView, runJavaScriptConfirmPanelWithMessage message: String,
-                 initiatedByFrame frame: WKFrameInfo, completionHandler: @escaping (Bool) -> Void) {
-        jsDialog = JSDialog(message: message, isConfirm: true, done: completionHandler)
-    }
-}
-
 struct BrowserView: View {
     @StateObject private var wallet: WalletModel
-    @StateObject private var browser: BrowserController
+    @StateObject private var browser: BrowserModel
+    @StateObject private var tiles = TileStore()
+    @StateObject private var walletConnect: WalletConnectService
+    @State private var showTabs = false
+    @State private var showWalletConnect = false
+    @State private var editingAddress = false
+    @State private var addressText = ""
     @FocusState private var addressFocused: Bool
 
     init() {
         let w = WalletModel()
+        let b = BrowserModel(wallet: w)
+        let wc = WalletConnectService(wallet: w)
+        b.onWalletConnectURI = { [weak wc] uri in wc?.pair(uri) }
         _wallet = StateObject(wrappedValue: w)
-        _browser = StateObject(wrappedValue: BrowserController(wallet: w))
+        _browser = StateObject(wrappedValue: b)
+        _walletConnect = StateObject(wrappedValue: wc)
     }
 
     var body: some View {
         VStack(spacing: 0) {
-            toolbar
-            if browser.isLoading { ProgressView().progressViewStyle(.linear) }
-            WebViewHost(webView: browser.webView)
+            TabContent(tab: browser.current, browser: browser, wallet: wallet, tiles: tiles) {
+                showWalletConnect = true
+            }
+            .id(browser.currentID)
+            BottomBar(tab: browser.current, browser: browser, wallet: wallet,
+                      editing: $editingAddress, addressText: $addressText, addressFocused: $addressFocused,
+                      showTabs: $showTabs, showWalletConnect: $showWalletConnect)
         }
-        .overlay(alignment: .bottom) { ledgerBanner }
+        .overlay(alignment: .bottom) { ledgerBanner.padding(.bottom, 56) }
+        .overlay { ledgerWaitCard }
+        .onAppear {
+            // Resume WalletConnect sessions from earlier launches.
+            if UserDefaults.standard.bool(forKey: "wcUsed") { walletConnect.start() }
+        }
         .alert(item: $wallet.approval) { req in
             Alert(title: Text(req.title), message: Text(req.message),
                   primaryButton: .default(Text(req.confirm)) { req.decide(true) },
@@ -255,13 +53,19 @@ struct BrowserView: View {
                         .ignoresSafeArea(edges: .bottom)
                         .navigationTitle(popup.url?.host ?? "")
                         .navigationBarTitleDisplayMode(.inline)
-                        .toolbar {
-                            ToolbarItem(placement: .cancellationAction) {
-                                Button("Close") { browser.popup = nil }
-                            }
-                        }
+                        .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { browser.popup = nil } } }
                 }
             }
+        }
+        .sheet(isPresented: $showWalletConnect) {
+            WalletConnectView(service: walletConnect)
+                .onAppear { UserDefaults.standard.set(true, forKey: "wcUsed") }
+        }
+        .sheet(item: $walletConnect.proposal) { proposal in
+            WalletConnectProposalView(service: walletConnect, proposal: proposal)
+        }
+        .fullScreenCover(isPresented: $showTabs) {
+            TabSwitcher(browser: browser, isPresented: $showTabs)
         }
         .background(
             Color.clear.alert(item: $browser.jsDialog) { d in
@@ -273,54 +77,34 @@ struct BrowserView: View {
         )
     }
 
-    private var toolbar: some View {
-        VStack(spacing: 6) {
-            HStack(spacing: 8) {
-                TextField("Search or enter address", text: $browser.addressText)
-                    .textFieldStyle(.roundedBorder)
-                    .textInputAutocapitalization(.never)
-                    .autocorrectionDisabled()
-                    .keyboardType(.webSearch)
-                    .submitLabel(.go)
-                    .focused($addressFocused)
-                    .onSubmit { browser.load(browser.addressText) }
-                Menu {
-                    ForEach(BrowserController.bookmarks, id: \.1) { b in
-                        Button(b.0) { browser.load(b.1) }
+    /// Shown when a site needs the Ledger but it isn't ready yet. Keeps checking until it is, or the user cancels.
+    @ViewBuilder private var ledgerWaitCard: some View {
+        if let message = wallet.ledgerWait {
+            ZStack {
+                Color.black.opacity(0.35).ignoresSafeArea()
+                VStack(spacing: 14) {
+                    Image(systemName: "cable.connector").font(.system(size: 34))
+                    Text("Connect your Ledger").font(.headline)
+                    Text(message).font(.subheadline).multilineTextAlignment(.center)
+                    VStack(alignment: .leading, spacing: 6) {
+                        Label("Plug it into the iPhone", systemImage: "1.circle")
+                        Label("Unlock it with your PIN", systemImage: "2.circle")
+                        Label("Open the Ethereum app", systemImage: "3.circle")
                     }
-                } label: { Image(systemName: "book") }
-            }
-            HStack(spacing: 16) {
-                Button { browser.webView.goBack() } label: { Image(systemName: "chevron.left") }
-                    .disabled(!browser.canGoBack)
-                Button { browser.webView.goForward() } label: { Image(systemName: "chevron.right") }
-                    .disabled(!browser.canGoForward)
-                Button { browser.webView.reload() } label: { Image(systemName: "arrow.clockwise") }
-                Spacer()
-                Menu {
-                    ForEach(wallet.chains) { c in
-                        Button { wallet.switchChain(to: c) } label: {
-                            if c == wallet.chain { Label(c.name, systemImage: "checkmark") } else { Text(c.name) }
-                        }
+                    .font(.footnote)
+                    .foregroundColor(.secondary)
+                    HStack(spacing: 8) {
+                        ProgressView()
+                        Text("Waiting for the Ledger…").font(.footnote).foregroundColor(.secondary)
                     }
-                } label: {
-                    Label(wallet.chain.name, systemImage: "network").font(.footnote)
+                    Button("Cancel", role: .cancel) { wallet.cancelLedgerWait() }
+                        .buttonStyle(.bordered)
                 }
-                Menu {
-                    if let a = wallet.account {
-                        Button("Copy address") { UIPasteboard.general.string = a }
-                    }
-                    Toggle("MetaMask compatibility", isOn: Binding(get: { browser.metaMaskCompat },
-                                                                    set: { browser.setMetaMaskCompat($0) }))
-                    Button("Disconnect all sites", role: .destructive) { wallet.disconnectAll() }
-                } label: {
-                    Text(wallet.account.map { "\($0.prefix(6))…\($0.suffix(4))" } ?? "Not connected")
-                        .font(.footnote.monospaced())
-                }
+                .padding(22)
+                .frame(maxWidth: 320)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 18))
             }
         }
-        .padding(.horizontal)
-        .padding(.vertical, 8)
     }
 
     @ViewBuilder private var ledgerBanner: some View {
@@ -344,7 +128,199 @@ struct BrowserView: View {
     }
 }
 
-private struct WebViewHost: UIViewRepresentable {
+extension Session.Proposal: @retroactive Identifiable {}
+
+/// The current tab: the home screen, or its web page.
+private struct TabContent: View {
+    @ObservedObject var tab: BrowserTab
+    let browser: BrowserModel
+    let wallet: WalletModel
+    let tiles: TileStore
+    let openWalletConnect: () -> Void
+
+    var body: some View {
+        if tab.url == nil {
+            HomeView(browser: browser, wallet: wallet, tiles: tiles, openWalletConnect: openWalletConnect)
+        } else if let web = tab.webView {
+            VStack(spacing: 0) {
+                if tab.isLoading { ProgressView().progressViewStyle(.linear) }
+                WebViewHost(webView: web)
+            }
+        } else {
+            Color(.systemBackground)
+        }
+    }
+}
+
+/// Safari-style bottom toolbar: back, forward, address, tabs, menu.
+private struct BottomBar: View {
+    @ObservedObject var tab: BrowserTab
+    @ObservedObject var browser: BrowserModel
+    @ObservedObject var wallet: WalletModel
+    @Binding var editing: Bool
+    @Binding var addressText: String
+    var addressFocused: FocusState<Bool>.Binding
+    @Binding var showTabs: Bool
+    @Binding var showWalletConnect: Bool
+
+    var body: some View {
+        VStack(spacing: 0) {
+            Divider()
+            if editing {
+                HStack {
+                    TextField("Search Google or enter address", text: $addressText)
+                        .textFieldStyle(.roundedBorder)
+                        .textInputAutocapitalization(.never)
+                        .autocorrectionDisabled()
+                        .keyboardType(.webSearch)
+                        .submitLabel(.go)
+                        .focused(addressFocused)
+                        .onSubmit { browser.load(addressText); editing = false }
+                    Button("Cancel") { editing = false }
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 8)
+            } else {
+                HStack(spacing: 18) {
+                    Button { tab.webView?.goBack() } label: { Image(systemName: "chevron.left") }
+                        .disabled(!tab.canGoBack)
+                    Button { tab.webView?.goForward() } label: { Image(systemName: "chevron.right") }
+                        .disabled(!tab.canGoForward)
+                    Button {
+                        addressText = tab.url?.absoluteString ?? ""
+                        editing = true
+                        DispatchQueue.main.async { addressFocused.wrappedValue = true }
+                    } label: {
+                        HStack(spacing: 4) {
+                            if tab.url?.scheme == "https" { Image(systemName: "lock.fill").font(.caption2) }
+                            Text(tab.url?.host ?? "Search or enter address")
+                                .lineLimit(1)
+                                .font(.subheadline)
+                        }
+                        .frame(maxWidth: .infinity)
+                        .padding(.vertical, 8)
+                        .background(Color(.secondarySystemBackground), in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                    Button {
+                        browser.captureSnapshot()
+                        showTabs = true
+                    } label: {
+                        Text("\(browser.tabs.count)")
+                            .font(.footnote.bold())
+                            .frame(width: 22, height: 22)
+                            .overlay(RoundedRectangle(cornerRadius: 5).stroke(lineWidth: 1.5))
+                    }
+                    menu
+                }
+                .padding(.horizontal)
+                .padding(.vertical, 10)
+            }
+        }
+        .background(.bar)
+    }
+
+    private var menu: some View {
+        Menu {
+            Button { browser.goHome() } label: { Label("Home", systemImage: "house") }
+            Button { tab.webView?.reload() } label: { Label("Reload", systemImage: "arrow.clockwise") }
+                .disabled(tab.url == nil)
+            if let url = tab.url {
+                ShareLink(item: url) { Label("Share", systemImage: "square.and.arrow.up") }
+                Button { UIPasteboard.general.url = url } label: { Label("Copy link", systemImage: "link") }
+            }
+            Divider()
+            Menu {
+                ForEach(wallet.chains) { c in
+                    Button { wallet.switchChain(to: c) } label: {
+                        if c == wallet.chain { Label(c.name, systemImage: "checkmark") } else { Text(c.name) }
+                    }
+                }
+            } label: { Label("Network: \(wallet.chain.name)", systemImage: "network") }
+            if let a = wallet.account {
+                Button { UIPasteboard.general.string = a } label: {
+                    Label("Copy \(a.prefix(6))…\(a.suffix(4))", systemImage: "doc.on.doc")
+                }
+            }
+            Button { showWalletConnect = true } label: { Label("WalletConnect", systemImage: "qrcode.viewfinder") }
+            Toggle("MetaMask compatibility", isOn: Binding(get: { browser.metaMaskCompat },
+                                                            set: { browser.setMetaMaskCompat($0) }))
+            Button("Disconnect all sites", role: .destructive) { wallet.disconnectAll() }
+        } label: {
+            Image(systemName: "ellipsis.circle")
+        }
+    }
+}
+
+/// Grid of open tabs: tap to switch, ✕ to close, + for a new tab.
+private struct TabSwitcher: View {
+    @ObservedObject var browser: BrowserModel
+    @Binding var isPresented: Bool
+    private let columns = [GridItem(.flexible(), spacing: 14), GridItem(.flexible(), spacing: 14)]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                LazyVGrid(columns: columns, spacing: 14) {
+                    ForEach(browser.tabs) { tab in
+                        TabCard(tab: tab, isCurrent: tab.id == browser.currentID) {
+                            browser.select(tab)
+                            isPresented = false
+                        } close: {
+                            withAnimation { browser.close(tab) }
+                        }
+                    }
+                }
+                .padding()
+            }
+            .navigationTitle("\(browser.tabs.count) Tabs")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .topBarLeading) {
+                    Button("Close All", role: .destructive) { browser.closeAll(); isPresented = false }
+                }
+                ToolbarItem(placement: .bottomBar) {
+                    Button { browser.newTab(); isPresented = false } label: { Image(systemName: "plus") }
+                }
+                ToolbarItem(placement: .topBarTrailing) { Button("Done") { isPresented = false } }
+            }
+        }
+    }
+}
+
+private struct TabCard: View {
+    @ObservedObject var tab: BrowserTab
+    let isCurrent: Bool
+    let select: () -> Void
+    let close: () -> Void
+
+    var body: some View {
+        VStack(spacing: 6) {
+            ZStack(alignment: .topTrailing) {
+                Group {
+                    if let image = tab.snapshot {
+                        Image(uiImage: image).resizable().scaledToFill()
+                    } else {
+                        Color(.secondarySystemBackground)
+                            .overlay(Image(systemName: tab.url == nil ? "house" : "globe").font(.largeTitle).foregroundColor(.secondary))
+                    }
+                }
+                .frame(height: 200)
+                .clipped()
+                .clipShape(RoundedRectangle(cornerRadius: 12))
+                .overlay(RoundedRectangle(cornerRadius: 12).stroke(isCurrent ? Color.accentColor : .clear, lineWidth: 3))
+                .onTapGesture(perform: select)
+                Button(action: close) {
+                    Image(systemName: "xmark.circle.fill").font(.title3).symbolRenderingMode(.hierarchical)
+                }
+                .padding(6)
+            }
+            Text(tab.displayTitle).font(.caption).lineLimit(1)
+        }
+    }
+}
+
+struct WebViewHost: UIViewRepresentable {
     let webView: WKWebView
     func makeUIView(context: Context) -> WKWebView { webView }
     func updateUIView(_ uiView: WKWebView, context: Context) {}

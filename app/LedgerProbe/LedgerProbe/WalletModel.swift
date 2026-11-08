@@ -12,6 +12,9 @@ final class WalletModel: ObservableObject {
     /// Shown while the Ledger is busy, e.g. "Review the transaction on your Ledger".
     @Published private(set) var ledgerTask: String?
     @Published private(set) var ledgerTaskStart: Date?
+    /// Set while waiting for the user to plug in, unlock, or open the Ethereum app. Shown as a card with Cancel.
+    @Published private(set) var ledgerWait: String?
+    private var ledgerWaitCancelled = false
     @Published var approval: ApprovalRequest?
 
     /// A yes/no question for the user, shown as a native alert.
@@ -36,7 +39,9 @@ final class WalletModel: ObservableObject {
                                                "eth_signTypedData", "eth_signTypedData_v1", "eth_signTypedData_v3",
                                                "eth_signTypedData_v4", "eth_subscribe", "eth_unsubscribe"]
 
-    func handle(method: String, params: [Any], origin: String) async throws -> Any {
+    /// `chainOverride` is used by WalletConnect, where each request names its own chain.
+    func handle(method: String, params: [Any], origin: String, chainOverride: Chain? = nil) async throws -> Any {
+        let chain = chainOverride ?? self.chain
         switch method {
         case "eth_chainId":
             return chain.hexId
@@ -72,7 +77,7 @@ final class WalletModel: ObservableObject {
         case "eth_sendTransaction":
             try requireConnected(origin)
             guard let tx = params.first as? [String: Any] else { throw ProviderError.invalidParams("transaction missing") }
-            return try await sendTransaction(tx)
+            return try await sendTransaction(tx, on: chain)
         case "personal_sign":
             try requireConnected(origin)
             return try await personalSign(params)
@@ -95,6 +100,20 @@ final class WalletModel: ObservableObject {
         connectedOrigins.removeAll()
         emit?("accountsChanged", [String]())
     }
+
+    /// Reads the account from the Ledger without connecting any site (home screen "Connect Ledger").
+    @discardableResult
+    func connectWallet() async throws -> String {
+        let addr = try await withLedger("Reading your address from the Ledger") {
+            try await self.ledger.address()
+        }
+        account = addr
+        return addr
+    }
+
+    /// Lets a non-browser origin (a WalletConnect session) sign without going through eth_requestAccounts.
+    func authorize(origin: String) { connectedOrigins.insert(origin) }
+    func revoke(origin: String) { connectedOrigins.remove(origin) }
 
     // MARK: approvals
 
@@ -151,7 +170,7 @@ final class WalletModel: ObservableObject {
 
     // MARK: signing
 
-    private func sendTransaction(_ tx: [String: Any]) async throws -> String {
+    private func sendTransaction(_ tx: [String: Any], on chain: Chain) async throws -> String {
         guard let account else { throw ProviderError.unauthorized }
         if let from = tx["from"] as? String, from.lowercased() != account.lowercased() {
             throw ProviderError.invalidParams("from \(from) isn't the connected Ledger account")
@@ -252,7 +271,34 @@ final class WalletModel: ObservableObject {
 
     // MARK: Ledger status
 
+    func cancelLedgerWait() { ledgerWaitCancelled = true }
+
+    /// Waits until the Ledger answers (plugged in, unlocked, Ethereum app open), checking every second.
+    /// Shows a card while waiting; Cancel rejects the site's request.
+    private func waitForLedger() async throws {
+        ledgerWaitCancelled = false
+        defer { ledgerWait = nil }
+        while true {
+            do {
+                _ = try await ledger.address()
+                return
+            } catch let e as LedgerError where e.isNotReady {
+                ledgerWait = e.localizedDescription
+            } catch let e as LedgerError {
+                throw ProviderError.internalError(e.localizedDescription)
+            } catch {
+                // CryptoTokenKit errors here mean the connection isn't usable yet (e.g. just plugged in).
+                ledgerWait = LedgerError.noCard.localizedDescription
+            }
+            for _ in 0..<10 {
+                if ledgerWaitCancelled { throw ProviderError.rejected("Cancelled while waiting for the Ledger.") }
+                try? await Task.sleep(nanoseconds: 100_000_000)
+            }
+        }
+    }
+
     private func withLedger<T>(_ task: String, _ work: @escaping () async throws -> T) async throws -> T {
+        try await waitForLedger()
         ledgerTask = task
         ledgerTaskStart = Date()
         defer { ledgerTask = nil; ledgerTaskStart = nil }
