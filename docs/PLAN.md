@@ -40,21 +40,22 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ---
 
-## Current status (last updated 2026-11-04) — start here if picking this up cold
+## Current status (last updated 2026-11-08) — start here if picking this up cold
 
-**Where we are: 0→1 complete (2026-11-04).** An iPhone 16 Plus app reads the real ETH address from the Nano S Plus over direct USB-C on a free Apple account with no entitlement — silently in 539 ms (E3) and confirmed on the Ledger screen in 3.1 s (E4) — matching the official app (E5). This runs our patched Ethereum 1.23.0 build (`ledger/app-ethereum-1.23.0-ccid.patch`); firmware 1.7.0 accepted the load, no custom CA. **Button presses must land inside about 5.1 s; longer silence fails with `CryptoTokenKit Code=-2` on both iPhone and Mac (E2b, E1b), so confirms currently mean speed-pressing (D17).** Real use needs time extensions or polling. Next: the dApp browser (D22). Work is on branch `phase1/ios-probe-app`.
+**Where we are:** 0→1 is done, and so is the hardware groundwork. **Next is roadmap step 1: the DMK iOS module** (brief and commands in [`RUNBOOK.md`](RUNBOOK.md) §5, design in [`WALLET_INTEGRATION.md`](WALLET_INTEGRATION.md) §2.2–2.3).
 
-**Done**
-- iOS probe app at `app/LedgerProbe`, builds unsigned for device on Xcode 27.2.
-- Mac probe compiles and runs when ad-hoc signed (E1a); plain `swift` doesn't work.
-- Reviewed Security Key (RESEARCH §3.6), current CCID code (§3.7) and `app-openpgp` (§3.8).
-- Mac: Xcode 27.2, first-launch finished, Ledger Wallet (the renamed Ledger Live) installed. OpenPGP installed on the Ledger (per user). iPhone 16 Plus paired with Xcode.
+- **Transport works:** the iPhone 16 Plus reads the address over USB-C on a free account with no entitlement: silently in 539 ms (E3), or confirmed on the device in 3.1 s (E4). It matches the official app (E5).
+- **Signing works:** a Sepolia transfer was signed and broadcast (E6), and the user sent more test transactions afterwards.
+- **The ~5 s limit is fixed:** the SDK time-extension patch held 110 s on the Mac (E7) and 11.8 s on the iPhone (E7b), and a slowly reviewed transfer went through (E8).
+- **Device side:** Ethereum 1.23.0 with `ledger/app-ethereum-1.23.0-ccid.patch`, built against SDK v27.1.5 with `ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`, loaded on firmware 1.7.0 with no custom CA.
+- **Demo app:** `app/LedgerProbe` is a tabbed dApp browser (D27, D28, D30):
+  - an injected EIP-1193/EIP-6963 provider with a MetaMask compatibility mode;
+  - WalletConnect (Reown WalletKit 2.4.0);
+  - about 30 EVM networks that sites can switch, plus a home-screen portfolio with sending.
 
-**Next steps, in order**
-1. Done on Mac: reader works (E1), a 2.3 s press works (E1e), a long silent wait fails at about 5.1 s (E1b), and reopening OpenPGP recovers the connection (E1d). Test tool: `snippets/ccid-probe/mac_wait_test.swift`.
-2. Done on iPhone: E2a, E2, E2b. Free Personal Team builds expire after 7 days; rebuild if the app stops opening. Build with `-destination "platform=iOS,id=<udid>" -allowProvisioningUpdates -allowProvisioningDeviceRegistration`. **Wi-Fi works (2026-11-08):** `devicectl` reports `transport localNetwork` with no cable, so installs and `xcrun devicectl device capture screenshot --device <udid> --destination <file>` work while the Ledger is in the iPhone's port. In Xcode 27, device settings live in the separate **Device Hub** app (Product → Destination → Manage Devices…).
-3. Done: built, firmware-checked (1.7.0, target `33100004`) and sideloaded; no custom CA. The official Ethereum app can be restored any time from Ledger Wallet.
-4. Done (E3–E5): silent and device-confirmed address match the official app. Done (E6): iPhone signed and broadcast a Sepolia transfer (`0x7af3119e…48c2`, signed in 4076 ms). The user sent more Sepolia test transactions that worked (on-chain nonce 4 at the 2026-11-04 review; details not individually logged). Done (E7, E7b, E8, 2026-11-08): CCID time extensions in the SDK remove the 5 s limit; a slowly reviewed Sepolia transfer signed and broadcast. **Next:** the product track (D7), and a measured long iPhone wait if wanted.
+  Most of it shipped without hardware testing, at the user's request. **Gaps:** no EIP-712, no WalletConnect one-click auth, no URL scheme.
+- **Rebuilding:** all build, load and install commands are in [`RUNBOOK.md`](RUNBOOK.md). `build/` is gitignored.
+- **Everything is on `main`.**
 
 ## Inputs still needed from the user
 

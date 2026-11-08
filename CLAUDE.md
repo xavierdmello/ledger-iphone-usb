@@ -9,6 +9,7 @@
 1. Read `docs/PLAN.md` (current plan + status), then skim `docs/DECISIONS.md` (questions already answered — don't re-litigate them without new evidence).
 2. Before researching a question, check `docs/RESEARCH.md`, `docs/PRIOR_ART.md` (incl. negative results and the search log), and `docs/IDEAS.md`. Much was already searched in the founding session (2026-11-04); that session's context is gone and these docs are the only record.
 3. Check `docs/EXPERIMENTS.md` for what has actually been tried on hardware.
+4. To build, load or install anything (patched Ethereum app, LedgerProbe, roadmap step 1 setup), follow `docs/RUNBOOK.md`. Its commands are the ones that worked.
 
 ## Keep the record current (the user requires this)
 
@@ -26,8 +27,8 @@ iPhone model + iOS version (USB-C vs Lightning); Apple developer account free vs
 ## Working notes
 
 - Expected environment: a local Claude Code session on the user's Mac (Xcode, `xcodebuild`, `xcrun devicectl`, Docker for Ledger builds). The iPhone's only port is used by the Ledger during tests → use Xcode wireless debugging ("Connect via network").
-- `snippets/` code is **untested** (written without a compiler); verify by building.
-- Ledger app builds: Ledger's dev-tools Docker image (`ghcr.io/ledgerhq/ledger-app-builder/ledger-app-dev-tools`), Nano S Plus = `BOLOS_SDK=$NANOSP_SDK`; check current Ledger developer docs for exact load commands.
+- `snippets/ccid-probe/` Mac probes are tested (E1, E7). The iOS app lives in `app/LedgerProbe`.
+- Ledger app build and load: `docs/RUNBOOK.md` §1–2. Put Docker's bin directory on `PATH`.
 - Useful APDUs and formats: `docs/PROTOCOLS.md`.
 
 ## Wallet integration rule (user rule, 2026-11-08)
