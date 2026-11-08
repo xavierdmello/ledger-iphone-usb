@@ -2,6 +2,7 @@
 
 import Combine
 import Foundation
+import Security
 import ReownWalletKit
 import WalletConnectNetworking
 
@@ -26,17 +27,31 @@ final class WalletConnectService: ObservableObject {
         self.wallet = wallet
     }
 
+    /// The app's default keychain access group ("TEAMID.bundle.id"), found by writing and reading back a probe item.
+    private static func defaultKeychainAccessGroup() -> String? {
+        let query: [String: Any] = [kSecClass as String: kSecClassGenericPassword,
+                                    kSecAttrAccount as String: "accessGroupProbe",
+                                    kSecAttrService as String: "ledgerusb",
+                                    kSecReturnAttributes as String: true]
+        var result: CFTypeRef?
+        var status = SecItemCopyMatching(query as CFDictionary, &result)
+        if status == errSecItemNotFound { status = SecItemAdd(query as CFDictionary, &result) }
+        guard status == errSecSuccess, let attrs = result as? [String: Any] else { return nil }
+        return attrs[kSecAttrAccessGroup as String] as? String
+    }
+
     func start() {
         guard !configured else { return }
         configured = true
         // The group identifier doubles as a keychain access group, so it must be one the app already owns
-        // (team prefix + bundle id); a free developer account can't add App Groups.
-        let group = (Bundle.main.object(forInfoDictionaryKey: "AppIdentifierPrefix") as? String ?? "Z93LAQCBJR.")
-            + (Bundle.main.bundleIdentifier ?? "com.xavierdmello.ledgerusb")
+        // (team prefix + bundle id); a free developer account can't add App Groups. SideStore re-signs the app
+        // with each user's own team, so read the prefix at runtime instead of hard-coding ours.
+        let group = Self.defaultKeychainAccessGroup()
+            ?? "Z93LAQCBJR." + (Bundle.main.bundleIdentifier ?? "com.xavierdmello.ledgerusb")
         Networking.configure(groupIdentifier: group, projectId: Self.projectId, socketFactory: URLSessionSocketFactory())
         let redirect = try? AppMetadata.Redirect(native: "ledgerusb://", universal: nil)
         let metadata = AppMetadata(name: "Ledger USB", description: "A USB Ledger on iPhone, over a cable",
-                                   url: "https://github.com/xavierdmello/ledger-ios-usb",
+                                   url: "https://github.com/xavierdmello/ledger-iphone-usb",
                                    icons: ["https://avatars.githubusercontent.com/u/37784886"],
                                    redirect: redirect ?? (try! AppMetadata.Redirect(native: "ledgerusb://", universal: nil)))
         WalletKit.configure(metadata: metadata, crypto: KeccakCryptoProvider())

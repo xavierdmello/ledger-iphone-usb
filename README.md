@@ -13,7 +13,10 @@ Currently supported: **Ledger Nano S Plus**.
 You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Both downloads are on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
 
 1. **Install the modified Ethereum app on your Ledger.** Do this from a Mac or PC (read [Is it safe?](#is-it-safe) first).
-2. **Install Ledger USB on your iPhone** with [AltStore](https://altstore.io) or [SideStore](https://sidestore.io).
+2. **Install Ledger USB on your iPhone** with [SideStore](https://sidestore.io). In SideStore, go to **Sources → +**, paste this URL, then install Ledger USB from the source:
+   ```
+   https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json
+   ```
 3. **Plug the Ledger into your iPhone**, unlock it, and open the Ethereum app.
 4. **Open Ledger USB.** Connect to any dApp in the built-in browser or through WalletConnect, and confirm each transaction on the Ledger.
 
