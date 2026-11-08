@@ -141,3 +141,24 @@ xcrun devicectl device process launch --device $U com.xavierdmello.dmkmobile
 - A new bundle ID needs Xcode signed in to the Apple ID (Xcode → Settings → Accounts). Without it the build fails with `No Accounts`.
 - A free team allows only a few app IDs per week, and 3 sideloaded apps per device.
 
+### 5b. Ledger Live (Ledger Wallet) fork with USB on iOS (built 2026-11-08)
+
+```bash
+export LANG=en_US.UTF-8 NODE_OPTIONS=--max-old-space-size=8192
+cd ~/forks/ledger-live && git checkout ios-ccid-transport
+pnpm i --filter "live-mobile..."      # its postinstall pod step fails here; that's fine
+pnpm build:llm:deps
+cd apps/ledger-live-mobile/ios && pod install && git checkout Podfile.lock && cp Podfile.lock Pods/Manifest.lock
+U=00008140-00117D411A61801C; DD=~/ledger-ios-usb/build/DerivedData-ll
+xcodebuild -workspace ledgerlivemobile.xcworkspace -scheme ledgerlivemobile -configuration Release \
+  -destination "platform=iOS,id=$U" -derivedDataPath "$DD" \
+  -allowProvisioningUpdates -allowProvisioningDeviceRegistration \
+  DEVELOPMENT_TEAM=Z93LAQCBJR CODE_SIGN_STYLE=Automatic IPHONEOS_DEPLOYMENT_TARGET=16.4 \
+  PRODUCT_BUNDLE_IDENTIFIER=com.xavierdmello.ledgerwallet \
+  CODE_SIGN_ENTITLEMENTS=$HOME/ledger-ios-usb/ledger/ledger-live-free-team.entitlements build
+xcrun devicectl device install app --device $U "$DD/Build/Products/Release-iphoneos/ledgerlivemobile.app"
+```
+
+- The unsigned build with `CODE_SIGNING_ALLOWED=NO` instead of the signing flags succeeded. The signed build needs Xcode signed in to the Apple ID.
+- Pod targets set `CODE_SIGNING_ALLOWED=NO` themselves (Ledger's Podfile); only the app gets signed.
+- In the app: Ethereum must be open on the Nano S Plus before it appears. My Ledger, Genuine Check and firmware updates won't work over CCID.

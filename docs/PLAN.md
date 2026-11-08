@@ -42,7 +42,7 @@ Background: [`RESEARCH.md`](RESEARCH.md) · byte formats: [`PROTOCOLS.md`](PROTO
 
 ## Current status (last updated 2026-11-08) — start here if picking this up cold
 
-**Where we are:** 0→1 is done, and so is the hardware groundwork. **Roadmap step 1 is in progress:** the DMK iOS module is written and builds (`~/forks/device-sdk-ts`, branch `ios-ccid-transport`, D31, EXPERIMENTS build checks). It isn't on hardware yet: the signed build needs Xcode signed in to the Apple ID. Next: install `apps/mobile` on the iPhone, run RUNBOOK §4 checklist 1–7, push the branch to the user's fork, then the Ledger Live fork. Commands are in [`RUNBOOK.md`](RUNBOOK.md) §5a.
+**Where we are:** 0→1 is done, and so is the hardware groundwork. **Roadmap step 1 is built, not yet on hardware:** the DMK iOS module (`~/forks/device-sdk-ts`, D31) and the Ledger Live fork that uses it (`~/forks/ledger-live`, D32) are both on branches named `ios-ccid-transport`. Both build for iOS, and nothing has been tested. Next, when the user is at the Mac: sign in to Xcode, then sign, install and try Ledger Wallet with the Nano S Plus (RUNBOOK §5b), and push both branches to the user's forks. Commands are in [`RUNBOOK.md`](RUNBOOK.md) §5a–5b.
 
 - **Transport works:** the iPhone 16 Plus reads the address over USB-C on a free account with no entitlement: silently in 539 ms (E3), or confirmed on the device in 3.1 s (E4). It matches the official app (E5).
 - **Signing works:** a Sepolia transfer was signed and broadcast (E6), and the user sent more test transactions afterwards.

@@ -204,3 +204,10 @@ The user set the adoption roadmap to three steps, replacing the six-step version
 - **Mirrors the Kotlin state machine where it fits:** scan refcounting; one APDU in flight (`DeviceBusy` otherwise); `abortTimeout` answers `SendApduTimeout` while the card stays busy until it really replies; when the card goes away the session waits **5 s** (Kotlin's `reconnectionTimeout`) for it to come back, queues one APDU meanwhile, then emits `DeviceDisconnected`. After a `triggersDisconnection` APDU answers `9000`, the session enters the same wait; if the reader never re-enumerates, it reopens the card at the timeout. Kotlin instead polls `B001` until not `6601`; not needed over CCID because the OS reports card state.
 - **Session held open** from `connectDevice` to `disconnectDevice` (LedgerProbe opens one per exchange). No automatic retry of a failed transmit: a retried signing chunk could desync a multi-APDU flow.
 - Log payload key is `jsonPayload` (what the JS mapper reads). The Kotlin side sends `jsonPayLoad`, an upstream inconsistency, left alone.
+
+### D32 — How the Ledger Live fork takes the module (2026-11-08)
+- **pnpm patch, not a git or workspace dependency:** `patches/@ledgerhq__device-transport-kit-react-native-hid@1.0.4.patch` adds `ios/` and the podspec, and opens the iOS gate in both `lib/esm` and `lib/cjs`. Ledger Live stays on its catalog version, and the patch disappears once a DMK release ships the module. It's hand-written because `pnpm patch-commit` dropped the new files.
+- **Only the Nano S Plus is unblocked** in onboarding (`NOT_SUPPORTED_DEVICES_IOS = [nanoS]`). Nano S over CCID is untested.
+- **Other USB code paths are untouched:** `useHidDevicesDiscovery`, `registerTransports` (`hid`) and `DeviceManagementKitHIDTransport` already run on every platform. Only rn-hid's `isSupported` kept them off on iOS.
+- **Free-team signing:** `ledger/ledger-live-free-team.entitlements` (push and associated domains removed) is passed as `CODE_SIGN_ENTITLEMENTS` at build time, so the fork's own entitlements file stays unchanged.
+- The user asked to skip testing for this step (2026-11-08) to save time and usage.
