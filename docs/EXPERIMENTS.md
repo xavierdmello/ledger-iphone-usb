@@ -29,6 +29,7 @@ Record every hardware test here — including failures. Future decisions depend 
 - 2026-11-04: OpenPGP `f3614ff` built against SDK v27.1.5 + `ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`: `make exit: 0`, `app.sha256` = `c2b6826d4679c8ca504d2dbfbac8948aa48a2b737a4b8eb3dfabbe103ada3857`. The patch sends a CCID time extension (`bStatus 0x80`, `bError 1`) each second while a command waits on the app, and queues a reply that lands mid-transfer. Not yet on hardware.
 
 - 2026-11-08: Ethereum 1.23.0 + `ledger/app-ethereum-1.23.0-ccid.patch`, built against SDK v27.1.5 + `ledger/ledger-secure-sdk-v27.1.5-ccid-time-extension.patch`: `make exit: 0`, time-extension code present in the map, `app.sha256` = `fc68aec93e84c60369e9eb0d20ba5bce9a28a1a5520f1a7e21f00e9e9e84ccee`. Not yet on hardware.
+- 2026-11-08: LedgerProbe (main `81cda62`, on top of the portfolio/networks rework) built with Xcode for `iphoneos`, Personal Team `Z93LAQCBJR`, and installed on the iPhone 16 Plus over USB via `xcrun devicectl device install app` (first attempt hit IXRemoteErrorDomain 6 / CoreDeviceError 4016, transient — retry installed and launched clean). Adds Robinhood Chain (D30). Untested on hardware.
 
 ## Results
 
