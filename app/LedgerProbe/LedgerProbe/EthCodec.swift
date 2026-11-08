@@ -82,6 +82,51 @@ enum EthCodec {
         return out == [0x00] ? [] : out
     }
 
+    /// "1.5" -> minimal big-endian base units for a token with `decimals` decimals.
+    static func parseUnits(_ s: String, decimals: Int) -> [UInt8]? {
+        let t = s.trimmingCharacters(in: .whitespaces)
+        let parts = t.split(separator: ".", omittingEmptySubsequences: false).map(String.init)
+        guard parts.count <= 2 else { return nil }
+        let ip = parts[0], fp = parts.count == 2 ? parts[1] : ""
+        let isDigit: (Character) -> Bool = { $0.isASCII && $0.isNumber }
+        guard !ip.isEmpty, ip.allSatisfy(isDigit), fp.allSatisfy(isDigit), fp.count <= decimals else { return nil }
+        let digits = ip + fp + String(repeating: "0", count: decimals - fp.count)
+        var out: [UInt8] = []
+        for ch in digits {
+            var carry = UInt32(ch.wholeNumberValue ?? 0)
+            for i in stride(from: out.count - 1, through: 0, by: -1) {
+                let v = UInt32(out[i]) * 10 + carry
+                out[i] = UInt8(v & 0xFF)
+                carry = v >> 8
+            }
+            while carry > 0 { out.insert(UInt8(carry & 0xFF), at: 0); carry >>= 8 }
+        }
+        guard out.count <= 32 else { return nil }
+        return minimal(out.isEmpty ? [0] : out)
+    }
+
+    /// "0x..." base units -> decimal string with `decimals` decimals, trimmed; `maxFraction` limits shown decimals.
+    static func formatUnits(hex: String, decimals: Int, maxFraction: Int = 6) -> String {
+        var decimal = [0]  // little-endian decimal digits
+        for ch in strip0x(hex) {
+            guard let nibble = ch.hexDigitValue else { return "?" }
+            var carry = nibble
+            for i in decimal.indices {
+                let v = decimal[i] * 16 + carry
+                decimal[i] = v % 10
+                carry = v / 10
+            }
+            while carry > 0 { decimal.append(carry % 10); carry /= 10 }
+        }
+        while decimal.count < decimals + 1 { decimal.append(0) }
+        let digits = decimal.reversed().map(String.init).joined()
+        let whole = String(digits.dropLast(decimals)).drop { $0 == "0" }
+        var frac = String(digits.suffix(decimals).prefix(maxFraction))
+        while frac.hasSuffix("0") { frac.removeLast() }
+        let w = whole.isEmpty ? "0" : String(whole)
+        return frac.isEmpty ? w : "\(w).\(frac)"
+    }
+
     /// "0x..." wei -> exact decimal ETH string. Handles balances too large for UInt64 (over about 18.4 ETH).
     static func ethString(hexWei: String) -> String {
         var decimal = [0]  // little-endian decimal digits

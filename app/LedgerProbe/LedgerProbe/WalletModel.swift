@@ -5,8 +5,18 @@ import SwiftUI
 
 @MainActor
 final class WalletModel: ObservableObject {
-    @Published var chain: Chain = .sepolia
-    @Published private(set) var chains: [Chain] = Chain.builtIn
+    @Published var chain: Chain
+    @Published private(set) var chains: [Chain]
+
+    init() {
+        // Networks added by sites, and the last selected network, survive relaunches.
+        let custom = (UserDefaults.standard.data(forKey: "customChains"))
+            .flatMap { try? JSONDecoder().decode([Chain].self, from: $0) } ?? []
+        let all = Chain.builtIn + custom.filter { c in !Chain.builtIn.contains { $0.id == c.id } }
+        chains = all
+        let saved = UInt64(UserDefaults.standard.string(forKey: "selectedChain") ?? "")
+        chain = all.first { $0.id == saved } ?? .sepolia
+    }
     @Published private(set) var account: String?
     @Published private(set) var connectedOrigins: Set<String> = []
     /// Shown while the Ledger is busy, e.g. "Review the transaction on your Ledger".
@@ -93,6 +103,7 @@ final class WalletModel: ObservableObject {
     func switchChain(to c: Chain) {
         guard c != chain else { return }
         chain = c
+        UserDefaults.standard.set(String(c.id), forKey: "selectedChain")
         emit?("chainChanged", c.hexId)
     }
 
@@ -109,6 +120,25 @@ final class WalletModel: ObservableObject {
         }
         account = addr
         return addr
+    }
+
+    /// Sends from the home screen: the native token, or an ERC-20 when `token` is set. Amounts are raw base units.
+    func send(to: String, amount: [UInt8], token: String?) async throws -> String {
+        let from: String
+        if let a = account { from = a } else { from = try await connectWallet() }
+        var tx: [String: Any] = ["from": from]
+        if let token {
+            guard let recipient = EthCodec.dataBytes(to), recipient.count == 20 else { throw ProviderError.invalidParams("bad recipient") }
+            // transfer(address,uint256)
+            let data = [0xa9, 0x05, 0x9c, 0xbb] + [UInt8](repeating: 0, count: 12) + recipient
+                + [UInt8](repeating: 0, count: 32 - amount.count) + amount
+            tx["to"] = token
+            tx["data"] = "0x" + EthCodec.hex(data)
+        } else {
+            tx["to"] = to
+            tx["value"] = "0x" + (amount.isEmpty ? "0" : EthCodec.hex(amount))
+        }
+        return try await sendTransaction(tx, on: chain)
     }
 
     /// Lets a non-browser origin (a WalletConnect session) sign without going through eth_requestAccounts.
@@ -138,7 +168,8 @@ final class WalletModel: ObservableObject {
               url.scheme == "https" else { throw ProviderError.invalidParams("an https rpcUrl is required") }
         let name = (p["chainName"] as? String).map { String($0.prefix(40)) } ?? "Chain \(id)"
         let explorer = (p["blockExplorerUrls"] as? [String])?.first
-        let candidate = Chain(id: id, name: name, rpc: url, explorer: explorer)
+        let symbol = ((p["nativeCurrency"] as? [String: Any])?["symbol"] as? String).map { String($0.prefix(10)) } ?? "ETH"
+        let candidate = Chain(id: id, name: name, rpc: url, explorer: explorer, symbol: symbol)
         guard try await RPC.quantity(candidate, "eth_chainId", []) == id else {
             throw ProviderError.invalidParams("rpcUrl reports a different chain id")
         }
@@ -147,6 +178,8 @@ final class WalletModel: ObservableObject {
                            confirm: "Add and switch")
         guard ok else { throw ProviderError.rejected() }
         chains.append(candidate)
+        let custom = chains.filter { c in !Chain.builtIn.contains { $0.id == c.id } }
+        if let data = try? JSONEncoder().encode(custom) { UserDefaults.standard.set(data, forKey: "customChains") }
         switchChain(to: candidate)
     }
 

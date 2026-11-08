@@ -8,6 +8,7 @@ struct BrowserView: View {
     @StateObject private var wallet: WalletModel
     @StateObject private var browser: BrowserModel
     @StateObject private var tiles = TileStore()
+    @StateObject private var portfolio = PortfolioModel()
     @StateObject private var walletConnect: WalletConnectService
     @State private var showTabs = false
     @State private var showWalletConnect = false
@@ -27,7 +28,7 @@ struct BrowserView: View {
 
     var body: some View {
         VStack(spacing: 0) {
-            TabContent(tab: browser.current, browser: browser, wallet: wallet, tiles: tiles) {
+            TabContent(tab: browser.current, browser: browser, wallet: wallet, tiles: tiles, portfolio: portfolio) {
                 showWalletConnect = true
             }
             .id(browser.currentID)
@@ -136,11 +137,12 @@ private struct TabContent: View {
     let browser: BrowserModel
     let wallet: WalletModel
     let tiles: TileStore
+    let portfolio: PortfolioModel
     let openWalletConnect: () -> Void
 
     var body: some View {
         if tab.url == nil {
-            HomeView(browser: browser, wallet: wallet, tiles: tiles, openWalletConnect: openWalletConnect)
+            HomeView(browser: browser, wallet: wallet, tiles: tiles, portfolio: portfolio, openWalletConnect: openWalletConnect)
         } else if let web = tab.webView {
             VStack(spacing: 0) {
                 if tab.isLoading { ProgressView().progressViewStyle(.linear) }

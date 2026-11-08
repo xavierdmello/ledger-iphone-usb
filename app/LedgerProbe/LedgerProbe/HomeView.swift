@@ -46,6 +46,7 @@ struct HomeView: View {
     @ObservedObject var browser: BrowserModel
     @ObservedObject var wallet: WalletModel
     @ObservedObject var tiles: TileStore
+    @ObservedObject var portfolio: PortfolioModel
     let openWalletConnect: () -> Void
 
     @State private var search = ""
@@ -69,6 +70,12 @@ struct HomeView: View {
                     .padding(.top, 24)
 
                 walletCard
+
+                if wallet.account != nil {
+                    AssetsCard(wallet: wallet, portfolio: portfolio)
+                }
+
+                Text("dApps").font(.headline).frame(maxWidth: .infinity, alignment: .leading)
 
                 LazyVGrid(columns: columns, spacing: 18) {
                     ForEach(tiles.tiles) { tile in
@@ -127,7 +134,7 @@ struct HomeView: View {
                     }
                 }
                 .buttonStyle(.plain)
-                Text(balance.map { "\($0) ETH" } ?? "…")
+                Text(balance.map { "\($0) \(wallet.chain.symbol)" } ?? "…")
                     .font(.title2.bold())
             } else {
                 Text("Connect your Ledger to see your address and balance.")

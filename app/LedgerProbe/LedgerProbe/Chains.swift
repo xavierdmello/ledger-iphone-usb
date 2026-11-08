@@ -3,34 +3,52 @@
 
 import Foundation
 
-struct Chain: Identifiable, Hashable {
+struct Chain: Identifiable, Hashable, Codable {
     let id: UInt64
     let name: String
     let rpc: URL
     let explorer: String?
+    var symbol: String = "ETH"
 
     var hexId: String { EthCodec.hexQuantity(id) }
 
-    static let sepolia = Chain(id: 11_155_111, name: "Sepolia",
-                               rpc: URL(string: "https://ethereum-sepolia-rpc.publicnode.com")!,
-                               explorer: "https://sepolia.etherscan.io")
+    private static func make(_ id: UInt64, _ name: String, _ symbol: String, _ rpc: String, _ explorer: String?) -> Chain {
+        Chain(id: id, name: name, rpc: URL(string: rpc)!, explorer: explorer, symbol: symbol)
+    }
 
+    static let sepolia = make(11_155_111, "Sepolia", "ETH", "https://ethereum-sepolia-rpc.publicnode.com", "https://sepolia.etherscan.io")
+
+    /// IDs, symbols, public RPCs and explorers from the chainid.network registry (checked 2026-11-08).
     static let builtIn: [Chain] = [
-        Chain(id: 1, name: "Ethereum", rpc: URL(string: "https://ethereum-rpc.publicnode.com")!,
-              explorer: "https://etherscan.io"),
-        Chain(id: 8_453, name: "Base", rpc: URL(string: "https://base-rpc.publicnode.com")!,
-              explorer: "https://basescan.org"),
-        Chain(id: 10, name: "Optimism", rpc: URL(string: "https://optimism-rpc.publicnode.com")!,
-              explorer: "https://optimistic.etherscan.io"),
-        Chain(id: 42_161, name: "Arbitrum One", rpc: URL(string: "https://arbitrum-one-rpc.publicnode.com")!,
-              explorer: "https://arbiscan.io"),
-        Chain(id: 137, name: "Polygon", rpc: URL(string: "https://polygon-bor-rpc.publicnode.com")!,
-              explorer: "https://polygonscan.com"),
+        make(1, "Ethereum", "ETH", "https://ethereum-rpc.publicnode.com", "https://etherscan.io"),
+        make(8_453, "Base", "ETH", "https://base-rpc.publicnode.com", "https://basescan.org"),
+        make(42_161, "Arbitrum One", "ETH", "https://arbitrum-one-rpc.publicnode.com", "https://arbiscan.io"),
+        make(10, "Optimism", "ETH", "https://optimism-rpc.publicnode.com", "https://optimistic.etherscan.io"),
+        make(143, "Monad", "MON", "https://rpc.monad.xyz", "https://monadvision.com"),
+        make(4_326, "MegaETH", "ETH", "https://mainnet.megaeth.com/rpc", "https://mega.etherscan.io"),
+        make(130, "Unichain", "ETH", "https://unichain-rpc.publicnode.com", "https://uniscan.xyz"),
+        make(137, "Polygon", "POL", "https://polygon-bor-rpc.publicnode.com", "https://polygonscan.com"),
+        make(56, "BNB Chain", "BNB", "https://bsc-rpc.publicnode.com", "https://bscscan.com"),
+        make(43_114, "Avalanche", "AVAX", "https://avalanche-c-chain-rpc.publicnode.com", "https://snowscan.xyz"),
+        make(59_144, "Linea", "ETH", "https://linea-rpc.publicnode.com", "https://lineascan.build"),
+        make(534_352, "Scroll", "ETH", "https://scroll-rpc.publicnode.com", "https://scrollscan.com"),
+        make(324, "zkSync Era", "ETH", "https://mainnet.era.zksync.io", "https://explorer.zksync.io"),
+        make(81_457, "Blast", "ETH", "https://blast-rpc.publicnode.com", "https://blastscan.io"),
+        make(80_094, "Berachain", "BERA", "https://berachain-rpc.publicnode.com", "https://berascan.com"),
+        make(146, "Sonic", "S", "https://sonic-rpc.publicnode.com", "https://sonicscan.org"),
+        make(57_073, "Ink", "ETH", "https://rpc-gel.inkonchain.com", "https://explorer.inkonchain.com"),
+        make(2_741, "Abstract", "ETH", "https://api.mainnet.abs.xyz", "https://abscan.org"),
+        make(1_868, "Soneium", "ETH", "https://rpc.soneium.org", "https://soneium.blockscout.com"),
+        make(5_000, "Mantle", "MNT", "https://mantle-rpc.publicnode.com", "https://mantlescan.xyz"),
+        make(7_777_777, "Zora", "ETH", "https://rpc.zora.energy", "https://explorer.zora.energy"),
+        make(42_220, "Celo", "CELO", "https://forno.celo.org", "https://celoscan.io"),
+        make(100, "Gnosis", "XDAI", "https://gnosis-rpc.publicnode.com", "https://gnosisscan.io"),
         sepolia,
-        Chain(id: 84_532, name: "Base Sepolia", rpc: URL(string: "https://base-sepolia-rpc.publicnode.com")!,
-              explorer: "https://sepolia.basescan.org"),
-        Chain(id: 17_000, name: "Holesky", rpc: URL(string: "https://ethereum-holesky-rpc.publicnode.com")!,
-              explorer: "https://holesky.etherscan.io"),
+        make(84_532, "Base Sepolia", "ETH", "https://base-sepolia-rpc.publicnode.com", "https://sepolia.basescan.org"),
+        make(10_143, "Monad Testnet", "MON", "https://testnet-rpc.monad.xyz", "https://testnet.monadexplorer.com"),
+        make(6_343, "MegaETH Testnet", "ETH", "https://carrot.megaeth.com/rpc", "https://testnet-mega.etherscan.io"),
+        make(560_048, "Hoodi", "ETH", "https://rpc.hoodi.ethpandaops.io", "https://light-hoodi.beaconcha.in"),
+        make(17_000, "Holesky", "ETH", "https://ethereum-holesky-rpc.publicnode.com", "https://holesky.etherscan.io"),
     ]
 }
 
