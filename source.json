@@ -1,31 +1,31 @@
 {
-  "name": "Ledger USB",
+  "name": "Ledger on iPhone over USB",
   "identifier": "com.xavierdmello.ledgerusb.source",
   "sourceURL": "https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json",
   "website": "https://github.com/xavierdmello/ledger-iphone-usb",
   "apps": [
     {
-      "name": "Ledger USB",
-      "bundleIdentifier": "com.xavierdmello.ledgerusb",
+      "name": "Ledger Wallet USB (unofficial)",
+      "bundleIdentifier": "com.xavierdmello.ledgerwalletusb",
       "developerName": "Xavier D'Mello",
-      "subtitle": "Ledger Nano S Plus on iPhone over USB-C",
-      "version": "1.0",
+      "subtitle": "Ledger Wallet on iPhone over USB-C",
+      "version": "3.98.0",
       "versionDate": "2026-12-21T00:00:00Z",
-      "versionDescription": "First release.",
-      "size": 2876435,
-      "localizedDescription": "Use your Ledger Nano S Plus on iPhone over a USB-C cable. No Bluetooth needed.\n\nA dApp browser and WalletConnect wallet that signs with your Ledger. Every transaction is confirmed on the Ledger's screen.\n\nRequires the modified Ethereum app on your Ledger; see the GitHub page for setup and safety notes.",
-      "iconURL": "https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/app/LedgerUSB/LedgerUSB/Assets.xcassets/AppIcon.appiconset/AppIcon.png",
+      "versionDescription": "Ledger Wallet 3.98.0 with USB support.",
+      "size": 72819763,
+      "localizedDescription": "Ledger Wallet (Ledger Live) with USB support added, so a Ledger Nano S Plus works on iPhone over a USB-C cable. No Bluetooth needed.\n\nUnofficial: built from Ledger's open-source app with a small, public change, until Ledger ships it. Not affiliated with Ledger. Your keys never leave the Ledger, and you confirm everything on its screen.\n\nRequires the modified Ethereum app on your Ledger; see the GitHub page for setup and safety notes.",
+      "iconURL": "https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/ledger-wallet-usb-icon.png",
       "tintColor": "000000",
-      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0/LedgerUSB.ipa",
+      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0/LedgerWalletUSB.ipa",
       "screenshotURLs": [],
       "versions": [
         {
-          "version": "1.0",
+          "version": "3.98.0",
           "date": "2026-12-21T00:00:00Z",
-          "localizedDescription": "First release.",
-          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0/LedgerUSB.ipa",
-          "size": 2876435,
-          "minOSVersion": "16.0"
+          "localizedDescription": "Ledger Wallet 3.98.0 with USB support.",
+          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0/LedgerWalletUSB.ipa",
+          "size": 72819763,
+          "minOSVersion": "16.4"
         }
       ]
     }
