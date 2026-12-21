@@ -12,6 +12,8 @@ You’ll need a Nano S Plus, a USB-C iPhone, a USB-C data cable and a computer w
 
 ### 1. Install Ethereum USB on your Ledger
 
+Ethereum USB is a separate app that can use the same Ethereum accounts as the official app.
+
 Download **[install.py](https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.0/install.py)** to your computer. Quit Ledger Wallet, plug in a spare Nano S Plus with no real funds and unlock it. Leave it on the dashboard.
 
 Open a terminal in the folder where you saved `install.py`.
