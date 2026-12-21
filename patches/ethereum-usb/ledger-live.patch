@@ -1,8 +1,19 @@
 diff --git a/apps/ledger-live-mobile/src/locales/en/common.json b/apps/ledger-live-mobile/src/locales/en/common.json
-index aa3c5e60..32b42317 100644
+index aa3c5e60b1..012b81854c 100644
 --- a/apps/ledger-live-mobile/src/locales/en/common.json
 +++ b/apps/ledger-live-mobile/src/locales/en/common.json
-@@ -7820,7 +7820,7 @@
+@@ -718,6 +718,10 @@
+       "title": "Open {{appName}} on your Ledger",
+       "description": "Over USB on iPhone, Ledger Wallet can only reach the app that's open on your Ledger. Open {{appName}} on it, then try again."
+     },
++    "UsbAppUpdateRequired": {
++      "title": "Update {{appName}} on your Ledger",
++      "description": "Ledger Wallet needs {{appName}} {{minVersion}} or later. Install the latest version from a computer, then try again."
++    },
+     "UsbDashboardUnavailable": {
+       "title": "Not available over USB on iPhone",
+       "description": "This needs your Ledger's dashboard, which an iPhone can't reach over USB. Use Ledger Wallet on a computer or Android phone for app installs, Genuine Check and firmware updates."
+@@ -7820,7 +7824,7 @@
        "showAllCTA": "Show all {{count}} Ledgers",
        "showLessCTA": "Show less",
        "otgBanner": "To use Ledger Nano S or Ledger Nano S Plus, connect with the USB cable.",
@@ -11,12 +22,171 @@ index aa3c5e60..32b42317 100644
        "connectExistingLedger": "Connect an existing Ledger",
        "connectExistingLedgerDescription": "If your Ledger is already set up",
        "setUpNewLedger": "Set up a new Ledger",
+diff --git a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.test.ts b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.test.ts
+index 4f523a0de3..db952b084d 100644
+--- a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.test.ts
++++ b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.test.ts
+@@ -2,6 +2,7 @@ import { DeviceModelId } from "@ledgerhq/device-management-kit";
+ import { DmkCompatTransport } from "@ledgerhq/live-dmk-shared";
+ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+ import getAddress from "../../../../hw/getAddress";
++import { setUsbDashboardUnreachable } from "../../../../hw/usbDashboardAccess";
+ import type { EnsureAppReadyInput } from "../types";
+ import { buildConnectAppDeviceActionInput } from "./buildConnectAppDAInput";
+ 
+@@ -134,6 +135,29 @@ describe("buildConnectAppDeviceActionInput", () => {
+     });
+   });
+ 
++  it.each([
++    ["USB", ["Ethereum USB", "Ethereum"]],
++    ["BLE", undefined],
++  ])("sets the reachable apps on iOS over %s", (type, expected) => {
++    setUsbDashboardUnreachable(true);
++    mockDmkCompatTransport.mockImplementation(function (this: any, dmk, sessionId) {
++      Object.assign(this, { dmk, sessionId });
++    } as any);
++    try {
++      const result = buildConnectAppDeviceActionInput({
++        dmk: { ...makeDmk(), getConnectedDevice: () => ({ type }) } as any,
++        sessionId: "session-1",
++        ensureAppReadyInput: makeInput(),
++        getDeprecationConfig: mockGetDeprecationConfig,
++        getMinVersion: mockGetMinVersion,
++        unlockTimeout: 0,
++      });
++      expect(result.reachableApps).toEqual(expected);
++    } finally {
++      setUsbDashboardUnreachable(false);
++    }
++  });
++
+   it("builds a required derivation callback when derivation is requested", async () => {
+     // GIVEN
+     const dmk = makeDmk();
+diff --git a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.ts b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.ts
+index ef318f80d3..8bc080e289 100644
+--- a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.ts
++++ b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/buildConnectAppDAInput.ts
+@@ -7,6 +7,7 @@ import {
+   type GetMinVersion,
+ } from "../../../buildApplicationDependency";
+ import getAddress from "../../../../hw/getAddress";
++import { getReachableApps } from "../../../../hw/usbDashboardAccess";
+ import type { EnsureAppReadyInput } from "../types";
+ 
+ export type { GetMinVersion };
+@@ -66,6 +67,10 @@ export function buildConnectAppDeviceActionInput(params: {
+ 
+   return {
+     application: buildApplicationDependency(ensureAppReadyInput.appName, getMinVersion),
++    reachableApps: getReachableApps(
++      new DmkCompatTransport(dmk, sessionId),
++      ensureAppReadyInput.appName,
++    ),
+     dependencies: ensureAppReadyInput.dependencies.map(appName =>
+       buildApplicationDependency(appName, getMinVersion),
+     ),
+diff --git a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.test.ts b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.test.ts
+index 64c5d7ba56..202dd05e6a 100644
+--- a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.test.ts
++++ b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.test.ts
+@@ -12,6 +12,7 @@ import {
+ import { Subject } from "rxjs";
+ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+ import getAddress from "../../../../hw/getAddress";
++import { setUsbDashboardUnreachable } from "../../../../hw/usbDashboardAccess";
+ import { runEnsureAppReadyAttempt } from "./runEnsureAppReadyAttempt";
+ 
+ jest.mock("@ledgerhq/live-dmk-shared", () => {
+@@ -77,7 +78,7 @@ function makeDependencies() {
+   };
+ }
+ 
+-function createHarness(initOverrides: Record<string, unknown> = {}) {
++function createHarness(initOverrides: Record<string, unknown> = {}, type = "BLE") {
+   const actionSubject = new Subject<any>();
+   const cancel = jest.fn();
+   const dmk = {
+@@ -87,6 +88,7 @@ function createHarness(initOverrides: Record<string, unknown> = {}) {
+     })),
+     getConnectedDevice: jest.fn(() => ({
+       modelId: DeviceModelId.NANO_X,
++      type,
+     })),
+     _unsafeBypassIntentQueue: jest.fn(),
+   } as any;
+@@ -306,6 +308,22 @@ describe("runEnsureAppReadyAttempt", () => {
+     harness.subscription.unsubscribe();
+   });
+ 
++  it("exposes the Ethereum USB app under the name the caller asked for", () => {
++    setUsbDashboardUnreachable(true);
++    try {
++      const harness = createHarness({}, "USB");
++      const result = harness.getDeviceActionDependencies().buildFinalState({
++        deviceMetadata: undefined,
++        currentApp: { name: "Ethereum USB", version: "1.24.0" },
++        derivation: undefined,
++      });
++      expect(result).toMatchObject({ extractedContext: { currentAppName: "Ethereum" } });
++      harness.subscription.unsubscribe();
++    } finally {
++      setUsbDashboardUnreachable(false);
++    }
++  });
++
+   it("forwards wrapper observable errors to the job observer", () => {
+     const error = new Error("wrapper-observable-error");
+     const observedErrors: unknown[] = [];
+diff --git a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.ts b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.ts
+index 7d208f23c9..1957d6fa83 100644
+--- a/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.ts
++++ b/libs/ledger-live-common/src/device/use-cases/ensureAppReady/helpers/runEnsureAppReadyAttempt.ts
+@@ -78,7 +78,11 @@ export function runEnsureAppReadyAttempt(
+           buildFinalState({
+             expectedAccount: input.expectedAccount,
+             deviceMetadata,
+-            currentApp,
++            // The app may run under another name over USB ("Ethereum USB"). Callers look
++            // features up by the name they asked for.
++            currentApp: connectAppInput.reachableApps?.includes(currentApp.name)
++              ? { ...currentApp, name: input.appName }
++              : currentApp,
+             derivation,
+           }),
+       },
+diff --git a/libs/ledger-live-common/src/errors.ts b/libs/ledger-live-common/src/errors.ts
+index 74ef3d3d83..e77cc8fbd7 100644
+--- a/libs/ledger-live-common/src/errors.ts
++++ b/libs/ledger-live-common/src/errors.ts
+@@ -1125,21 +1125,3 @@ export class PlatformAPIPermissionDenied extends Error {
+     super(`Permission denied for method ${method}`);
+   }
+ }
+-
+-/** iOS over USB: the requested app must already be open on the device (only it is reachable). */
+-export class UsbOpenAppRequired extends Error {
+-  override name = "UsbOpenAppRequired";
+-  appName: string;
+-  constructor(appName: string) {
+-    super("UsbOpenAppRequired");
+-    this.appName = appName;
+-  }
+-}
+-
+-/** iOS over USB: the action needs the device dashboard, which isn't reachable over USB. */
+-export class UsbDashboardUnavailable extends Error {
+-  override name = "UsbDashboardUnavailable";
+-  constructor(message?: string) {
+-    super(message || "UsbDashboardUnavailable");
+-  }
+-}
 diff --git a/libs/ledger-live-common/src/hw/connectApp.test.ts b/libs/ledger-live-common/src/hw/connectApp.test.ts
-index 9da71c96..ca90018f 100644
+index 9da71c96f1..4401e2b09b 100644
 --- a/libs/ledger-live-common/src/hw/connectApp.test.ts
 +++ b/libs/ledger-live-common/src/hw/connectApp.test.ts
-@@ -1,8 +1,16 @@
-+import { CommandResultFactory } from "@ledgerhq/device-management-kit";
+@@ -1,8 +1,15 @@
  import Transport from "@ledgerhq/hw-transport";
 -import { firstValueFrom, from } from "rxjs";
 +import { firstValueFrom, from, of } from "rxjs";
@@ -33,7 +203,7 @@ index 9da71c96..ca90018f 100644
  jest.mock("./deviceAccess");
  const mockedWithDevice = jest.mocked(withDevice);
  
-@@ -21,3 +29,54 @@ describe("connectApp", () => {
+@@ -21,3 +28,52 @@ describe("connectApp", () => {
      ).rejects.toMatchObject({ name: "DmkTransportRequired" });
    });
  });
@@ -48,66 +218,562 @@ index 9da71c96..ca90018f 100644
 +    jest.restoreAllMocks();
 +  });
 +
-+  function start(current: string, requested = "Ethereum", type = "USB") {
++  function start(requested = "Ethereum", type = "USB") {
 +    const dmk = {
 +      getConnectedDevice: () => ({ type }),
-+      sendCommand: jest.fn().mockResolvedValue(CommandResultFactory({ data: { name: current, version: "1.24.0" } })),
 +      executeDeviceAction: jest.fn(),
 +    };
 +    const transport = Object.assign(new Transport(), { dmk, sessionId: "test" });
 +    mockedWithDevice.mockReturnValue(job => from(job(transport)));
-+    const result = firstValueFrom(connectApp()({
-+      deviceId: "",
-+      deviceName: null,
-+      request: { appName: requested, allowPartialDependencies: false },
-+    }));
++    const result = firstValueFrom(
++      connectApp()({
++        deviceId: "",
++        deviceName: null,
++        request: { appName: requested, allowPartialDependencies: false },
++      }),
++    );
 +    return { dmk, result };
 +  }
 +
-+  it("targets Ethereum USB for an iOS USB session", async () => {
-+    const { result, dmk } = start("Ethereum USB");
++  const input = (dmk: ReturnType<typeof start>["dmk"]) =>
++    dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input;
++
++  it("accepts Ethereum USB, with Ethereum's version floor, over iOS USB", async () => {
++    const { result, dmk } = start();
 +    await result;
-+    const app = dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application;
-+    expect(app.name).toBe("Ethereum USB");
-+    expect(app.constraints[0].minVersion).toBe("1.20.0-0");
-+  });
-+  it("prompts for the USB app if official Ethereum is open", async () => {
-+    const { result, dmk } = start("Ethereum");
-+    await expect(result).rejects.toMatchObject({ name: "UsbOpenAppRequired", appName: "Ethereum USB" });
-+    expect(dmk.executeDeviceAction).not.toHaveBeenCalled();
++    expect(input(dmk).reachableApps).toEqual(["Ethereum USB", "Ethereum"]);
++    expect(input(dmk).application.name).toBe("Ethereum");
++    expect(input(dmk).application.constraints[0].minVersion).toBe("1.20.0-0");
 +  });
 +  it("leaves Bluetooth alone", async () => {
-+    const { result, dmk } = start("Ethereum", "Ethereum", "BLE");
++    const { result, dmk } = start("Ethereum", "BLE");
 +    await result;
-+    expect(dmk.sendCommand).not.toHaveBeenCalled();
-+    expect(dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application.name).toBe("Ethereum");
++    expect(input(dmk).reachableApps).toBeUndefined();
 +  });
 +  it("preserves other app names", async () => {
-+    const { result, dmk } = start("Bitcoin", "Bitcoin");
++    const { result, dmk } = start("Bitcoin");
 +    await result;
-+    expect(dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application.name).toBe("Bitcoin");
++    expect(input(dmk).reachableApps).toEqual(["Bitcoin"]);
 +  });
 +});
 diff --git a/libs/ledger-live-common/src/hw/connectApp.ts b/libs/ledger-live-common/src/hw/connectApp.ts
-index 6a677c28..5d68603a 100644
+index 6a677c28fb..4e42691017 100644
 --- a/libs/ledger-live-common/src/hw/connectApp.ts
 +++ b/libs/ledger-live-common/src/hw/connectApp.ts
-@@ -230,13 +230,16 @@ export default function connectAppFactory({
-         return from(dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() })).pipe(
-           switchMap(result => {
-             const currentApp = isSuccessCommandResult(result) ? result.data.name : undefined;
+@@ -1,5 +1,4 @@
+-import { Observable, from, throwError } from "rxjs";
+-import { switchMap } from "rxjs/operators";
++import { Observable, throwError } from "rxjs";
+ import { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+ import type { AppOp, SkippedAppOp } from "../apps/types";
+ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+@@ -8,18 +7,14 @@ import getAddress from "./getAddress";
+ import { getMinVersion, getDeprecationConfig } from "../apps";
+ import { buildApplicationDependency } from "../device/buildApplicationDependency";
+ import { LockedDeviceEvent } from "./actions/types";
+-import {
+-  type ApplicationDependency,
+-  GetAppAndVersionCommand,
+-  isSuccessCommandResult,
+-} from "@ledgerhq/device-management-kit";
++import { type ApplicationDependency } from "@ledgerhq/device-management-kit";
+ import { ConnectAppDeviceAction } from "@ledgerhq/live-dmk-shared";
+ import { ConnectAppEventMapper } from "./connectAppEventMapper";
+ import { DeviceId } from "@domain/entity-client-identity";
+ import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+ import { isDmkTransport } from "./dmkUtils";
+-import { DmkTransportRequired, UsbOpenAppRequired } from "../errors";
+-import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
++import { DmkTransportRequired } from "../errors";
++import { getReachableApps } from "./usbDashboardAccess";
+ /**
+  * Represents the deprecation status of a device.
+  *
+@@ -191,6 +186,7 @@ export default function connectAppFactory({
+       const deviceAction = new ConnectAppDeviceAction({
+         input: {
+           application: appNameToDependency(appName),
++          reachableApps: getReachableApps(transport, appName),
+           dependencies: dependencies ? dependencies.map(name => appNameToDependency(name)) : [],
+           requireLatestFirmware,
+           allowMissingApplication: allowPartialDependencies,
+@@ -215,39 +211,12 @@ export default function connectAppFactory({
+           deprecationConfig: getDeprecationConfig(appName, dependencies),
+         },
+       });
+-      const run = (action: ConnectAppDeviceAction) =>
+-        new ConnectAppEventMapper(
+-          dmk,
+-          sessionId,
+-          appName,
+-          dmk.executeDeviceAction({ sessionId, deviceAction: action }),
+-        ).map();
+-
+-      // iOS over USB: only the open app is reachable, so the dashboard steps (open app,
+-      // check or install dependencies, firmware) can't run. Use the app if it's the one
+-      // requested; otherwise ask the user to open it.
+-      if (isUsbSessionWithoutDashboard(transport)) {
+-        return from(dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() })).pipe(
+-          switchMap(result => {
+-            const currentApp = isSuccessCommandResult(result) ? result.data.name : undefined;
 -            if (currentApp !== appName) {
 -              return throwError(() => new UsbOpenAppRequired(appName));
-+            // Keep Ethereum's version constraints while targeting the separate USB app.
-+            const usbAppName = appName === "Ethereum" ? "Ethereum USB" : appName;
-+            if (currentApp !== usbAppName) {
-+              return throwError(() => new UsbOpenAppRequired(usbAppName));
-             }
-             return run(
-               new ConnectAppDeviceAction({
-                 input: {
-                   ...deviceAction.input,
-+                  application: { ...deviceAction.input.application, name: usbAppName },
-                   dependencies: [],
-                   requireLatestFirmware: false,
-                   allowMissingApplication: true,
+-            }
+-            return run(
+-              new ConnectAppDeviceAction({
+-                input: {
+-                  ...deviceAction.input,
+-                  dependencies: [],
+-                  requireLatestFirmware: false,
+-                  allowMissingApplication: true,
+-                },
+-              }),
+-            );
+-          }),
+-        );
+-      }
+-
+-      return run(deviceAction);
++      return new ConnectAppEventMapper(
++        dmk,
++        sessionId,
++        appName,
++        dmk.executeDeviceAction({ sessionId, deviceAction }),
++      ).map();
+     });
+   };
+ }
+diff --git a/libs/ledger-live-common/src/hw/connectManager.ts b/libs/ledger-live-common/src/hw/connectManager.ts
+index 13f3a2a497..92654494c3 100644
+--- a/libs/ledger-live-common/src/hw/connectManager.ts
++++ b/libs/ledger-live-common/src/hw/connectManager.ts
+@@ -5,7 +5,10 @@ import { isCharonSupported } from "@ledgerhq/device-core";
+ import { identifyTargetId } from "@ledgerhq/devices";
+ import { DeviceInfo } from "@ledgerhq/types-live";
+ import type Transport from "@ledgerhq/hw-transport";
+-import { PrepareConnectManagerDeviceAction } from "@ledgerhq/live-dmk-shared";
++import {
++  PrepareConnectManagerDeviceAction,
++  UsbDashboardUnavailable,
++} from "@ledgerhq/live-dmk-shared";
+ import type { ListAppsEvent } from "../apps";
+ import { listAppsUseCase } from "../device/use-cases/listAppsUseCase";
+ import { withDevice } from "./deviceAccess";
+@@ -20,7 +23,6 @@ import { PrepareConnectManagerEventMapper } from "./connectManagerEventMapper";
+ import { extractOnboardingState, OnboardingStep } from "./extractOnboardingState";
+ import { isDmkTransport } from "./dmkUtils";
+ import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
+-import { UsbDashboardUnavailable } from "../errors";
+ 
+ export type Input = {
+   deviceId: string;
+diff --git a/libs/ledger-live-common/src/hw/getDeviceInfo.ts b/libs/ledger-live-common/src/hw/getDeviceInfo.ts
+index a59efa9b69..51562ce7f8 100644
+--- a/libs/ledger-live-common/src/hw/getDeviceInfo.ts
++++ b/libs/ledger-live-common/src/hw/getDeviceInfo.ts
+@@ -1,6 +1,7 @@
+ /* eslint-disable no-bitwise */
+ import { StatusCodes } from "@ledgerhq/hw-transport/errors";
+-import { DeviceOnDashboardExpected, DeviceNotOnboarded, UsbDashboardUnavailable } from "../errors";
++import { UsbDashboardUnavailable } from "@ledgerhq/live-dmk-shared";
++import { DeviceOnDashboardExpected, DeviceNotOnboarded } from "../errors";
+ import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
+ import { LocalTracer, log } from "@ledgerhq/logs";
+ import Transport from "@ledgerhq/hw-transport";
+diff --git a/libs/ledger-live-common/src/hw/usbDashboardAccess.ts b/libs/ledger-live-common/src/hw/usbDashboardAccess.ts
+index 89cd41b1fd..542aceaaea 100644
+--- a/libs/ledger-live-common/src/hw/usbDashboardAccess.ts
++++ b/libs/ledger-live-common/src/hw/usbDashboardAccess.ts
+@@ -1,4 +1,5 @@
+ import type Transport from "@ledgerhq/hw-transport";
++import type { ConnectAppDAInput } from "@ledgerhq/live-dmk-shared";
+ import { isDmkTransport } from "./dmkUtils";
+ 
+ /**
+@@ -24,3 +25,17 @@ export const isUsbSessionWithoutDashboard = (transport: Transport): boolean => {
+     return false;
+   }
+ };
++
++/** Apps that serve the wallet's app over USB, the one to ask the user to open first. */
++const USB_APPS: Record<string, readonly [string, ...string[]]> = {
++  // "Ethereum" is a build that replaces the official app. The official one has no smart-card
++  // interface, so any "Ethereum" that answers over USB can be used.
++  Ethereum: ["Ethereum USB", "Ethereum"],
++};
++
++/** App names to accept for `appName` when the dashboard can't be reached, else undefined. */
++export const getReachableApps = (
++  transport: Transport,
++  appName: string,
++): ConnectAppDAInput["reachableApps"] =>
++  isUsbSessionWithoutDashboard(transport) ? (USB_APPS[appName] ?? [appName]) : undefined;
+diff --git a/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.test.ts b/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.test.ts
+index 178120b80a..f20ab4d044 100644
+--- a/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.test.ts
++++ b/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.test.ts
+@@ -31,6 +31,7 @@ import {
+ import { ConnectAppDeviceAction } from "./ConnectAppDeviceAction";
+ import {
+   UserInteractionRequiredLL,
++  type ConnectAppDAInput,
+   type ConnectAppDAIntermediateValue,
+   type ConnectAppDAState,
+   type DeviceDeprecationConfigs,
+@@ -1133,6 +1134,92 @@ describe("OpenAppWithDependenciesDeviceAction", () => {
+       }));
+   });
+ 
++  describe("when only the open app is reachable (iOS over USB)", () => {
++    const run = (
++      status: { currentApp: string; currentAppVersion: string },
++      input: Partial<ConnectAppDAInput> = {},
++    ) => {
++      setupGetDeviceStatusMock(status);
++      setupGetDeviceMetadataMock(DEVICE_METADATA);
++      setupOpenAppWithDependenciesMock(OPEN_APP_RESULT, OPEN_APP_INTERMEDIATE_VALUE);
++      const action = new ConnectAppDeviceAction({
++        input: {
++          application: { name: "Ethereum", constraints: [{ minVersion: "1.22.5-0" }] },
++          reachableApps: ["Ethereum USB", "Ethereum"],
++          dependencies: [{ name: "1inch" }],
++          requireLatestFirmware: true,
++          allowMissingApplication: false,
++          ...input,
++        },
++      });
++      return { result: lastValueFrom(action._execute(apiMock).observable) };
++    };
++
++    it.each(["Ethereum USB", "Ethereum"])("uses %s without reading the dashboard", async name => {
++      const { result } = run({ currentApp: name, currentAppVersion: "1.24.0" });
++      await expect(result).resolves.toMatchObject({
++        status: DeviceActionStatus.Completed,
++        output: { currentApp: { name, version: "1.24.0" }, deviceMetadata: undefined },
++      });
++    });
++
++    it("runs the derivation", async () => {
++      const requiredDerivation = jest.fn().mockResolvedValue("0xabc");
++      const { result } = run(
++        { currentApp: "Ethereum USB", currentAppVersion: "1.24.0" },
++        { requiredDerivation },
++      );
++      await expect(result).resolves.toMatchObject({ output: { derivation: "0xabc" } });
++    });
++
++    it.each([
++      [
++        "another app is open",
++        { currentApp: "Bitcoin", currentAppVersion: "2.4.0" },
++        {},
++        { name: "UsbOpenAppRequired", appName: "Ethereum USB" },
++      ],
++      [
++        "the app is too old",
++        { currentApp: "Ethereum USB", currentAppVersion: "1.20.0" },
++        {},
++        { name: "UsbAppUpdateRequired", appName: "Ethereum USB", minVersion: "1.22.5" },
++      ],
++      [
++        "the dashboard is requested",
++        { currentApp: "Ethereum USB", currentAppVersion: "1.24.0" },
++        { application: { name: "BOLOS" } },
++        { name: "UsbDashboardUnavailable" },
++      ],
++      [
++        "a secure connection is required",
++        { currentApp: "Ethereum USB", currentAppVersion: "1.24.0" },
++        { requireSecureConnection: true },
++        { name: "UsbDashboardUnavailable" },
++      ],
++    ])("fails when %s", async (_case, status, input, error) => {
++      const { result } = run(status, input);
++      await expect(result).resolves.toMatchObject({ status: DeviceActionStatus.Error, error });
++    });
++
++    it("passes on a status failure (such as a locked device) as is", async () => {
++      setupGetDeviceStatusMock({ currentApp: "", currentAppVersion: "" }, true);
++      const action = new ConnectAppDeviceAction({
++        input: {
++          application: { name: "Ethereum" },
++          reachableApps: ["Ethereum USB", "Ethereum"],
++          dependencies: [],
++          requireLatestFirmware: false,
++          allowMissingApplication: false,
++        },
++      });
++      await expect(lastValueFrom(action._execute(apiMock).observable)).resolves.toMatchObject({
++        status: DeviceActionStatus.Error,
++        error: new UnknownDAError("GetDeviceStatus failed"),
++      });
++    });
++  });
++
+   describe("isAppOpened tests", () => {
+     it("should return true when the current app matches and there are no constraints", () => {
+       const application = { name: "TestApp" };
+diff --git a/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.ts b/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.ts
+index cd007d2e69..cc52986cd3 100644
+--- a/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.ts
++++ b/libs/live-dmk-shared/src/device-action/ConnectApp/ConnectAppDeviceAction.ts
+@@ -33,6 +33,7 @@ import {
+   DeviceDeprecationError,
+ } from "./types";
+ import { extractDeviceDeprecationRules } from "./extractDeviceDeprecationRules";
++import { UsbAppUpdateRequired, UsbDashboardUnavailable, UsbOpenAppRequired } from "./usbErrors";
+ 
+ type ConnectAppMachineInternalState = {
+   readonly error: ConnectAppDAError | null;
+@@ -149,6 +150,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+             _internalState: { deviceStatus, deviceModel },
+           },
+         }) => ConnectAppDeviceAction.isAppOpened(application, deviceStatus!, deviceModel!),
++        onlyOpenAppReachable: ({ context }) => context.input.reachableApps !== undefined,
+         requiresDerivation: ({ context }) => context.input.requiredDerivation !== undefined,
+         hasError: ({ context }) => context._internalState.error !== null,
+         shouldShowDeviceDeprecation: ({ context }) => {
+@@ -174,6 +176,16 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+             error: _.event["error"], // NOTE: it should never happen, the error is not typed anymore here
+           }),
+         }),
++        assignReachableAppError: assign({
++          _internalState: ({ context }) => ({
++            ...context._internalState,
++            error: ConnectAppDeviceAction.getReachableAppError(
++              context.input,
++              context._internalState.deviceStatus!,
++              context._internalState.deviceModel!,
++            ),
++          }),
++        }),
+         assignDeviceStatusFromOutput: assign({
+           _internalState: _ => {
+             const state = internalApi.getDeviceSessionState();
+@@ -199,6 +211,7 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+         return {
+           input: {
+             application: _.input.application,
++            reachableApps: _.input.reachableApps,
+             dependencies: _.input.dependencies,
+             requireLatestFirmware: _.input.requireLatestFirmware,
+             unlockTimeout: _.input.unlockTimeout,
+@@ -282,6 +295,10 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+               guard: "hasError",
+               target: "Error",
+             },
++            {
++              guard: "onlyOpenAppReachable",
++              target: "ReachableAppCheck",
++            },
+             {
+               guard: or(["shouldCheckDependencies", "requireSecureConnection"]),
+               target: "GetDeviceMetadata",
+@@ -299,6 +316,22 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+             },
+           ],
+         },
++        ReachableAppCheck: {
++          entry: "assignReachableAppError",
++          always: [
++            {
++              guard: "hasError",
++              target: "Error",
++            },
++            {
++              guard: "requiresDerivation",
++              target: "GetDerivation",
++            },
++            {
++              target: "Success",
++            },
++          ],
++        },
+         ExtractDeviceDeprecationRules: {
+           invoke: {
+             src: "extractDeviceDeprecationRules",
+@@ -667,13 +700,43 @@ export class ConnectAppDeviceAction extends XStateDeviceAction<
+   ) {
+     return (
+       deviceStatus.currentApp === application.name &&
+-      (!application.constraints ||
+-        application.constraints.every(c =>
+-          (!c.applicableModels || c.applicableModels.includes(deviceModel)) &&
+-          (!c.exemptModels || !c.exemptModels.includes(deviceModel))
+-            ? gte(deviceStatus.currentAppVersion, c.minVersion)
+-            : true,
+-        ))
++      !this.findUnmetConstraint(application, deviceStatus, deviceModel)
++    );
++  }
++
++  /** Why the open app can't be used when it's the only thing reachable, or null if it can. */
++  static getReachableAppError(
++    {
++      application,
++      reachableApps = [application.name],
++      requireSecureConnection,
++    }: Pick<ConnectAppDAInput, "application" | "reachableApps" | "requireSecureConnection">,
++    deviceStatus: GetDeviceStatusDAOutput,
++    deviceModel: DeviceModelId,
++  ) {
++    if (application.name === "BOLOS" || requireSecureConnection) {
++      return new UsbDashboardUnavailable();
++    }
++    if (!reachableApps.includes(deviceStatus.currentApp)) {
++      return new UsbOpenAppRequired(reachableApps[0]);
++    }
++    const unmet = this.findUnmetConstraint(application, deviceStatus, deviceModel);
++    // Floors are widened to `x.y.z-0` to accept prereleases: show the release.
++    return unmet
++      ? new UsbAppUpdateRequired(reachableApps[0], unmet.minVersion.replace(/-0$/, ""))
++      : null;
++  }
++
++  private static findUnmetConstraint(
++    application: ApplicationDependency,
++    deviceStatus: GetDeviceStatusDAOutput,
++    deviceModel: DeviceModelId,
++  ) {
++    return application.constraints?.find(
++      c =>
++        (!c.applicableModels || c.applicableModels.includes(deviceModel)) &&
++        (!c.exemptModels || !c.exemptModels.includes(deviceModel)) &&
++        !gte(deviceStatus.currentAppVersion, c.minVersion),
+     );
+   }
+ }
+diff --git a/libs/live-dmk-shared/src/device-action/ConnectApp/types.ts b/libs/live-dmk-shared/src/device-action/ConnectApp/types.ts
+index 707e1af911..189ab6d9a4 100644
+--- a/libs/live-dmk-shared/src/device-action/ConnectApp/types.ts
++++ b/libs/live-dmk-shared/src/device-action/ConnectApp/types.ts
+@@ -10,6 +10,12 @@ import type {
+ } from "@ledgerhq/device-management-kit";
+ import { UserInteractionRequired } from "@ledgerhq/device-management-kit";
+ import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
++import type {
++  UsbAppUpdateRequired,
++  UsbDashboardUnavailable,
++  UsbOpenAppRequired,
++} from "./usbErrors";
++
+ export type ConnectAppDerivation = string;
+ 
+ export type ConnectAppDAOutput = {
+@@ -21,6 +27,12 @@ export type ConnectAppDAOutput = {
+ };
+ 
+ export type ConnectAppDAInput = OpenAppWithDependenciesDAInput & {
++  /**
++   * Set when only the app open on the device can be reached, not its dashboard (iOS over USB).
++   * Lists the app names accepted for `application`, starting with the one to ask the user for.
++   * Dependencies and firmware are then not checked, since both need the dashboard.
++   */
++  readonly reachableApps?: readonly [string, ...string[]];
+   readonly allowMissingApplication: boolean;
+   readonly allowNonOnboardedDevice?: boolean;
+   readonly requireSecureConnection?: boolean;
+@@ -89,7 +101,12 @@ export class DeviceDeprecationError extends Error {
+   }
+ }
+ 
+-export type ConnectAppDAError = OpenAppWithDependenciesDAError | DeviceDeprecationError;
++export type ConnectAppDAError =
++  | OpenAppWithDependenciesDAError
++  | DeviceDeprecationError
++  | UsbOpenAppRequired
++  | UsbAppUpdateRequired
++  | UsbDashboardUnavailable;
+ 
+ export enum UserInteractionRequiredLL {
+   DeviceDeprecation = "device-deprecation",
+diff --git a/libs/live-dmk-shared/src/device-action/ConnectApp/usbErrors.ts b/libs/live-dmk-shared/src/device-action/ConnectApp/usbErrors.ts
+new file mode 100644
+index 0000000000..c4aaa60d8f
+--- /dev/null
++++ b/libs/live-dmk-shared/src/device-action/ConnectApp/usbErrors.ts
+@@ -0,0 +1,29 @@
++/** USB without a dashboard: the requested app must already be open on the device. */
++export class UsbOpenAppRequired extends Error {
++  readonly _tag = "UsbOpenAppRequired" as const;
++  override name = "UsbOpenAppRequired";
++  constructor(readonly appName: string) {
++    super("UsbOpenAppRequired");
++  }
++}
++
++/** USB without a dashboard: the open app is too old, and can't be updated from here. */
++export class UsbAppUpdateRequired extends Error {
++  readonly _tag = "UsbAppUpdateRequired" as const;
++  override name = "UsbAppUpdateRequired";
++  constructor(
++    readonly appName: string,
++    readonly minVersion: string,
++  ) {
++    super("UsbAppUpdateRequired");
++  }
++}
++
++/** USB without a dashboard: the action needs the dashboard. */
++export class UsbDashboardUnavailable extends Error {
++  readonly _tag = "UsbDashboardUnavailable" as const;
++  override name = "UsbDashboardUnavailable";
++  constructor(message = "UsbDashboardUnavailable") {
++    super(message);
++  }
++}
+diff --git a/libs/live-dmk-shared/src/device-action/EnsureAppReady/stateMapping.test.ts b/libs/live-dmk-shared/src/device-action/EnsureAppReady/stateMapping.test.ts
+index 20e4ad6bf4..a7026468b6 100644
+--- a/libs/live-dmk-shared/src/device-action/EnsureAppReady/stateMapping.test.ts
++++ b/libs/live-dmk-shared/src/device-action/EnsureAppReady/stateMapping.test.ts
+@@ -32,6 +32,11 @@ import {
+   LoadingStateType,
+   RetryableStateType,
+ } from "./state";
++import {
++  UsbAppUpdateRequired,
++  UsbDashboardUnavailable,
++  UsbOpenAppRequired,
++} from "../ConnectApp/usbErrors";
+ import {
+   buildExtractedContext,
+   mapConnectAppDAErrorStatus,
+@@ -414,6 +419,22 @@ describe("mapConnectAppDAErrorStatus", () => {
+     });
+   });
+ 
++  it.each([
++    new UsbOpenAppRequired("Ethereum USB"),
++    new UsbAppUpdateRequired("Ethereum USB", "1.22.5"),
++    new UsbDashboardUnavailable(),
++  ])("GIVEN $name WHEN it is mapped THEN it reaches the UI unchanged", error => {
++    const result = mapConnectAppDAErrorStatus({
++      state: makeErrored(error),
++      appName,
++      getCurrentDeviceState: jest.fn(() => makeSessionState()),
++      latestInstallPlan: null,
++      retry,
++    });
++
++    expect(result).toEqual({ type: FinalStateType.Error, error });
++  });
++
+   it("GIVEN an unsupported firmware error with update info WHEN it is mapped THEN it includes update info", () => {
+     // WHEN
+     const result = mapConnectAppDAErrorStatus({
+diff --git a/libs/live-dmk-shared/src/index.ts b/libs/live-dmk-shared/src/index.ts
+index 1a3704f0f4..347b529449 100644
+--- a/libs/live-dmk-shared/src/index.ts
++++ b/libs/live-dmk-shared/src/index.ts
+@@ -132,6 +132,11 @@ export {
+ } from "./mockServer/mockServerCompatDeviceId";
+ 
+ export { ConnectAppDeviceAction } from "./device-action/ConnectApp/ConnectAppDeviceAction";
++export {
++  UsbAppUpdateRequired,
++  UsbDashboardUnavailable,
++  UsbOpenAppRequired,
++} from "./device-action/ConnectApp/usbErrors";
+ export {
+   DeviceDeprecationError,
+   UserInteractionRequiredLL,
