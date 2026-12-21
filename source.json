@@ -11,28 +11,20 @@
       "subtitle": "Ledger Wallet on iPhone over USB-C",
       "version": "3.98.2",
       "versionDate": "2026-12-21T21:00:00Z",
-      "versionDescription": "Accepts Ethereum USB everywhere you connect a Ledger, and explains what to do when the Ledger is locked or the wrong app is open. Works with the v1.1.0 device app.",
+      "versionDescription": "Accepts Ethereum USB everywhere you connect a Ledger, and explains what to do when the Ledger is locked or the wrong app is open.",
       "size": 72823658,
       "localizedDescription": "Unofficial Ledger Wallet for iPhone over USB-C. Requires Ethereum USB on a Nano S Plus. See the project page for setup.",
       "iconURL": "https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/assets/icon.png",
       "tintColor": "000000",
-      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.1/LedgerWalletUSB.ipa",
+      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.2/LedgerWalletUSB.ipa",
       "screenshotURLs": [],
       "versions": [
         {
           "version": "3.98.2",
           "date": "2026-12-21T21:00:00Z",
-          "localizedDescription": "Accepts Ethereum USB everywhere you connect a Ledger, and explains what to do when the Ledger is locked or the wrong app is open. Works with the v1.1.0 device app.",
-          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.1/LedgerWalletUSB.ipa",
+          "localizedDescription": "Accepts Ethereum USB everywhere you connect a Ledger, and explains what to do when the Ledger is locked or the wrong app is open.",
+          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.2/LedgerWalletUSB.ipa",
           "size": 72823658,
-          "minOSVersion": "16.4"
-        },
-        {
-          "version": "3.98.1",
-          "date": "2026-12-21T00:00:00Z",
-          "localizedDescription": "Open Ethereum USB on your Nano S Plus to connect. Requires the v1.1.0 device app.",
-          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.1.0/LedgerWalletUSB.ipa",
-          "size": 72823355,
           "minOSVersion": "16.4"
         }
       ],

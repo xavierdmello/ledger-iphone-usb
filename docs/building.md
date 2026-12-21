@@ -66,5 +66,5 @@ The [Ethereum USB changes](../patches/ethereum-usb/) apply after the four fork p
 
 ```sh
 cp scripts/install.py build/dist/
-python3 scripts/verify-release.py build/dist v1.1.1 > build/dist/SHA256SUMS.txt
+python3 scripts/verify-release.py build/dist v1.1.2 > build/dist/SHA256SUMS.txt
 ```
