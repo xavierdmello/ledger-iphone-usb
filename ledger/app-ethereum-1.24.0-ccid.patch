@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 3cedc33..b9d1c45 100644
+index 8f852554..e0e85c39 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -165,7 +165,12 @@ ENABLE_NBGL_QRCODE = 1
@@ -7,7 +7,7 @@ index 3cedc33..b9d1c45 100644
  #DISABLE_STANDARD_SNPRINTF = 1
  #DISABLE_STANDARD_USB = 1
 -#DISABLE_STANDARD_WEBUSB = 1
-+# ledger-ios-usb: expose a CCID smart-card reader for iOS CryptoTokenKit
++# Expose a CCID smart-card reader for iOS CryptoTokenKit
 +# WebUSB shares endpoints 0x83/0x03 with CCID
 +DISABLE_STANDARD_WEBUSB = 1
 +ENABLE_USB_CCID = 1

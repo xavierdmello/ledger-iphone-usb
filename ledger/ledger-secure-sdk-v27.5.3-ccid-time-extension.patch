@@ -1,7 +1,8 @@
-diff -ruN '--exclude=.git' p/io_legacy/src/os_io_legacy.c /out/sdk-nanosp/io_legacy/src/os_io_legacy.c
---- io_legacy/src/os_io_legacy.c	2026-11-04 16:30:57.441260878 +0000
-+++ io_legacy/src/os_io_legacy.c	2026-11-04 16:30:41.424388796 +0000
-@@ -399,6 +399,11 @@
+diff --git a/io_legacy/src/os_io_legacy.c b/io_legacy/src/os_io_legacy.c
+index c1ba155f..bd318cb6 100644
+--- a/io_legacy/src/os_io_legacy.c
++++ b/io_legacy/src/os_io_legacy.c
+@@ -447,6 +447,11 @@ int io_legacy_apdu_rx(uint8_t handle_ux_events)
              case OS_IO_PACKET_TYPE_SE_EVT:
              case OS_IO_PACKET_TYPE_SEPH:
                  memcpy(G_io_seproxyhal_spi_buffer, &G_io_rx_buffer[1], status - 1);
@@ -13,10 +14,11 @@ diff -ruN '--exclude=.git' p/io_legacy/src/os_io_legacy.c /out/sdk-nanosp/io_leg
                  if (G_io_rx_buffer[1] == SEPROXYHAL_TAG_ITC_EVENT) {
                      status = io_process_itc_ux_event(G_io_seproxyhal_spi_buffer, status - 1);
                  }
-diff -ruN '--exclude=.git' p/lib_stusb/include/usbd_ledger.h /out/sdk-nanosp/lib_stusb/include/usbd_ledger.h
---- lib_stusb/include/usbd_ledger.h	2026-11-04 16:30:57.469576378 +0000
-+++ lib_stusb/include/usbd_ledger.h	2026-11-04 16:30:41.423937881 +0000
-@@ -100,6 +100,7 @@
+diff --git a/lib_stusb/include/usbd_ledger.h b/lib_stusb/include/usbd_ledger.h
+index 7bf6ee98..1ccf28d5 100644
+--- a/lib_stusb/include/usbd_ledger.h
++++ b/lib_stusb/include/usbd_ledger.h
+@@ -100,6 +100,7 @@ uint32_t USBD_LEDGER_send(uint8_t        class_type,
  
  // Check data received
  int32_t USBD_LEDGER_data_ready(uint8_t *buffer, uint16_t max_length);
@@ -24,10 +26,11 @@ diff -ruN '--exclude=.git' p/lib_stusb/include/usbd_ledger.h /out/sdk-nanosp/lib
  
  // Check data sent
  int32_t USBD_LEDGER_is_busy(void);
-diff -ruN '--exclude=.git' p/lib_stusb/include/usbd_ledger_ccid.h /out/sdk-nanosp/lib_stusb/include/usbd_ledger_ccid.h
---- lib_stusb/include/usbd_ledger_ccid.h	2026-11-04 16:30:57.469593420 +0000
-+++ lib_stusb/include/usbd_ledger_ccid.h	2026-11-04 16:30:41.423738215 +0000
-@@ -54,6 +54,7 @@
+diff --git a/lib_stusb/include/usbd_ledger_ccid.h b/lib_stusb/include/usbd_ledger_ccid.h
+index 4a7a59a4..d4c417ad 100644
+--- a/lib_stusb/include/usbd_ledger_ccid.h
++++ b/lib_stusb/include/usbd_ledger_ccid.h
+@@ -54,6 +54,7 @@ USBD_StatusTypeDef USBD_LEDGER_CCID_send_packet(USBD_HandleTypeDef *pdev,
                                                  uint16_t            packet_length,
                                                  uint32_t            timeout_ms);
  bool               USBD_LEDGER_CCID_is_busy(void *cookie);
@@ -35,10 +38,11 @@ diff -ruN '--exclude=.git' p/lib_stusb/include/usbd_ledger_ccid.h /out/sdk-nanos
  
  int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
                                      void               *cookie,
-diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger.c /out/sdk-nanosp/lib_stusb/src/usbd_ledger.c
---- lib_stusb/src/usbd_ledger.c	2026-11-04 16:30:57.469996295 +0000
-+++ lib_stusb/src/usbd_ledger.c	2026-11-04 16:30:41.424085172 +0000
-@@ -877,6 +877,15 @@
+diff --git a/lib_stusb/src/usbd_ledger.c b/lib_stusb/src/usbd_ledger.c
+index 9327fd71..45b81fb5 100644
+--- a/lib_stusb/src/usbd_ledger.c
++++ b/lib_stusb/src/usbd_ledger.c
+@@ -877,6 +877,15 @@ void USBD_LEDGER_setting(uint32_t class_id, uint32_t setting_id, uint8_t *buffer
      }
  }
  
@@ -54,10 +58,11 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger.c /out/sdk-nanosp/lib_stu
  int USBD_LEDGER_rx_seph_evt(uint8_t *seph_buffer,
                              uint16_t seph_buffer_length,
                              uint8_t *apdu_buffer,
-diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/lib_stusb/src/usbd_ledger_ccid.c
---- lib_stusb/src/usbd_ledger_ccid.c	2026-11-04 16:30:57.470024170 +0000
-+++ lib_stusb/src/usbd_ledger_ccid.c	2026-11-04 16:30:41.423352883 +0000
-@@ -57,6 +57,12 @@
+diff --git a/lib_stusb/src/usbd_ledger_ccid.c b/lib_stusb/src/usbd_ledger_ccid.c
+index 5375aba7..0e044144 100644
+--- a/lib_stusb/src/usbd_ledger_ccid.c
++++ b/lib_stusb/src/usbd_ledger_ccid.c
+@@ -57,6 +57,12 @@ typedef struct {
      uint8_t alt_setting;
      uint8_t state;  // ledger_ccid_state_e
  
@@ -70,7 +75,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
      // Transport
      ccid_device_t device;
  } ledger_ccid_handle_t;
-@@ -68,6 +74,7 @@
+@@ -68,6 +74,7 @@ typedef struct {
  /* Private variables ---------------------------------------------------------*/
  static ledger_ccid_handle_t ledger_ccid_handle;
  static uint8_t              ledger_ccid_transport_packet_buffer[LEDGER_CCID_BULK_EPIN_SIZE];
@@ -78,7 +83,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
  
  /* Exported variables --------------------------------------------------------*/
  const usbd_end_point_info_t LEDGER_CCID_Bulk_end_point_info = {
-@@ -310,6 +317,21 @@
+@@ -310,6 +317,21 @@ USBD_StatusTypeDef USBD_LEDGER_CCID_data_in(USBD_HandleTypeDef *pdev, void *cook
      UNUSED(ep_num);
  
      ledger_ccid_handle_t *handle = (ledger_ccid_handle_t *) PIC(cookie);
@@ -100,7 +105,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
      if (handle->device.transport.tx_message_buffer) {
          CCID_TRANSPORT_tx(&handle->device.transport,
                            NULL,
-@@ -369,6 +391,8 @@
+@@ -369,6 +391,8 @@ USBD_StatusTypeDef USBD_LEDGER_CCID_send_packet(USBD_HandleTypeDef *pdev,
      uint8_t               ret    = USBD_OK;
      ledger_ccid_handle_t *handle = (ledger_ccid_handle_t *) PIC(cookie);
  
@@ -109,7 +114,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
      CCID_TRANSPORT_tx(&handle->device.transport,
                        packet,
                        packet_length,
-@@ -376,7 +400,10 @@
+@@ -376,7 +400,10 @@ USBD_StatusTypeDef USBD_LEDGER_CCID_send_packet(USBD_HandleTypeDef *pdev,
                        sizeof(ledger_ccid_transport_packet_buffer));
  
      if (pdev->dev_state == USBD_STATE_CONFIGURED) {
@@ -121,7 +126,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
              if (handle->device.transport.tx_packet_length) {
                  handle->state = LEDGER_CCID_STATE_BUSY;
                  ret           = USBD_LL_Transmit(pdev,
-@@ -430,6 +457,9 @@
+@@ -430,6 +457,9 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
          return status;
      }
  
@@ -131,7 +136,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
      // Check slot
      if (handle->device.transport.bulk_msg_header.out.slot_number > 1) {
          // Bad slot
-@@ -469,6 +499,7 @@
+@@ -469,6 +499,7 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
                      handle->device.transport.rx_msg_buffer,
                      handle->device.transport.rx_msg_length);
              status = handle->device.transport.rx_msg_length + 1;
@@ -139,7 +144,7 @@ diff -ruN '--exclude=.git' p/lib_stusb/src/usbd_ledger_ccid.c /out/sdk-nanosp/li
          }
      }
      handle->device.transport.rx_msg_status = CCID_MSG_STATUS_WAITING;
-@@ -476,4 +507,41 @@
+@@ -476,4 +507,41 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
      return status;
  }
  
