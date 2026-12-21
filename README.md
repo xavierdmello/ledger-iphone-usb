@@ -30,7 +30,7 @@ py install.py
 python3 install.py
 ```
 
-Look for **Ethereum USB** on the device. It will show as **not genuine**. Cancel if asked to remove an app.
+Look for **Ethereum USB** on the device. It shows as **not genuine** because Ledger didn’t sign it.
 
 ### 2. Install Ledger Wallet USB on your iPhone
 
