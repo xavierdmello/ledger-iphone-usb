@@ -4,7 +4,7 @@ Turns out you can get an iPhone to talk to a custom USB device by making the dev
 
 I got this working on my Ledger Nano S Plus.
 
-The trick isn’t specific to Ledger. Would love to see what people build with it on a Raspberry Pi Pico or an Arduino.
+The trick isn’t specific to Ledger. Would love to see what people build with it on a Raspberry Pi Pico or an Arduino!
 
 ## How to use
 
