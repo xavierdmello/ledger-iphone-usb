@@ -1,0 +1,113 @@
+diff --git a/apps/ledger-live-mobile/src/locales/en/common.json b/apps/ledger-live-mobile/src/locales/en/common.json
+index aa3c5e60..32b42317 100644
+--- a/apps/ledger-live-mobile/src/locales/en/common.json
++++ b/apps/ledger-live-mobile/src/locales/en/common.json
+@@ -7820,7 +7820,7 @@
+       "showAllCTA": "Show all {{count}} Ledgers",
+       "showLessCTA": "Show less",
+       "otgBanner": "To use Ledger Nano S or Ledger Nano S Plus, connect with the USB cable.",
+-      "usbBannerIos": "To use Ledger Nano S Plus, connect it with a USB-C cable and open the Ethereum app on it.",
++      "usbBannerIos": "To use Ledger Nano S Plus, connect it with a USB-C cable and open Ethereum USB on it.",
+       "connectExistingLedger": "Connect an existing Ledger",
+       "connectExistingLedgerDescription": "If your Ledger is already set up",
+       "setUpNewLedger": "Set up a new Ledger",
+diff --git a/libs/ledger-live-common/src/hw/connectApp.test.ts b/libs/ledger-live-common/src/hw/connectApp.test.ts
+index 9da71c96..ca90018f 100644
+--- a/libs/ledger-live-common/src/hw/connectApp.test.ts
++++ b/libs/ledger-live-common/src/hw/connectApp.test.ts
+@@ -1,8 +1,16 @@
++import { CommandResultFactory } from "@ledgerhq/device-management-kit";
+ import Transport from "@ledgerhq/hw-transport";
+-import { firstValueFrom, from } from "rxjs";
++import { firstValueFrom, from, of } from "rxjs";
+ import { withDevice } from "./deviceAccess";
+ import connectApp from "./connectApp";
+ 
++import { setUsbDashboardUnreachable } from "./usbDashboardAccess";
++import { ConnectAppEventMapper } from "./connectAppEventMapper";
++
++jest.mock("../apps", () => ({
++  getMinVersion: () => "1.20.0",
++  getDeprecationConfig: () => undefined,
++}));
+ jest.mock("./deviceAccess");
+ const mockedWithDevice = jest.mocked(withDevice);
+ 
+@@ -21,3 +29,54 @@ describe("connectApp", () => {
+     ).rejects.toMatchObject({ name: "DmkTransportRequired" });
+   });
+ });
++
++describe("Ethereum USB app selection", () => {
++  beforeEach(() => {
++    setUsbDashboardUnreachable(true);
++    jest.spyOn(ConnectAppEventMapper.prototype, "map").mockReturnValue(of({ type: "opened" }));
++  });
++  afterEach(() => {
++    setUsbDashboardUnreachable(false);
++    jest.restoreAllMocks();
++  });
++
++  function start(current: string, requested = "Ethereum", type = "USB") {
++    const dmk = {
++      getConnectedDevice: () => ({ type }),
++      sendCommand: jest.fn().mockResolvedValue(CommandResultFactory({ data: { name: current, version: "1.24.0" } })),
++      executeDeviceAction: jest.fn(),
++    };
++    const transport = Object.assign(new Transport(), { dmk, sessionId: "test" });
++    mockedWithDevice.mockReturnValue(job => from(job(transport)));
++    const result = firstValueFrom(connectApp()({
++      deviceId: "",
++      deviceName: null,
++      request: { appName: requested, allowPartialDependencies: false },
++    }));
++    return { dmk, result };
++  }
++
++  it("targets Ethereum USB for an iOS USB session", async () => {
++    const { result, dmk } = start("Ethereum USB");
++    await result;
++    const app = dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application;
++    expect(app.name).toBe("Ethereum USB");
++    expect(app.constraints[0].minVersion).toBe("1.20.0-0");
++  });
++  it("prompts for the USB app if official Ethereum is open", async () => {
++    const { result, dmk } = start("Ethereum");
++    await expect(result).rejects.toMatchObject({ name: "UsbOpenAppRequired", appName: "Ethereum USB" });
++    expect(dmk.executeDeviceAction).not.toHaveBeenCalled();
++  });
++  it("leaves Bluetooth alone", async () => {
++    const { result, dmk } = start("Ethereum", "Ethereum", "BLE");
++    await result;
++    expect(dmk.sendCommand).not.toHaveBeenCalled();
++    expect(dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application.name).toBe("Ethereum");
++  });
++  it("preserves other app names", async () => {
++    const { result, dmk } = start("Bitcoin", "Bitcoin");
++    await result;
++    expect(dmk.executeDeviceAction.mock.calls[0][0].deviceAction.input.application.name).toBe("Bitcoin");
++  });
++});
+diff --git a/libs/ledger-live-common/src/hw/connectApp.ts b/libs/ledger-live-common/src/hw/connectApp.ts
+index 6a677c28..5d68603a 100644
+--- a/libs/ledger-live-common/src/hw/connectApp.ts
++++ b/libs/ledger-live-common/src/hw/connectApp.ts
+@@ -230,13 +230,16 @@ export default function connectAppFactory({
+         return from(dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() })).pipe(
+           switchMap(result => {
+             const currentApp = isSuccessCommandResult(result) ? result.data.name : undefined;
+-            if (currentApp !== appName) {
+-              return throwError(() => new UsbOpenAppRequired(appName));
++            // Keep Ethereum's version constraints while targeting the separate USB app.
++            const usbAppName = appName === "Ethereum" ? "Ethereum USB" : appName;
++            if (currentApp !== usbAppName) {
++              return throwError(() => new UsbOpenAppRequired(usbAppName));
+             }
+             return run(
+               new ConnectAppDeviceAction({
+                 input: {
+                   ...deviceAction.input,
++                  application: { ...deviceAction.input.application, name: usbAppName },
+                   dependencies: [],
+                   requireLatestFirmware: false,
+                   allowMissingApplication: true,

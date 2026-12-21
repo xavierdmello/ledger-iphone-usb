@@ -3,7 +3,7 @@
 import hashlib
 import json
 import plistlib
-from install import FILES, RELEASE
+from install import FILES, RELEASE, check_install_commands
 import sys
 import zipfile
 from pathlib import Path
@@ -29,6 +29,7 @@ check("install.py", hashlib.sha256((root / "scripts/install.py").read_bytes()).h
 for name, digest in FILES.items():
     check(name, digest)
 
+check_install_commands((dist / "ethereum.apdu").read_bytes())
 ipa = dist / "LedgerWalletUSB.ipa"
 check(ipa.name, json.loads((root / "versions.json").read_text())["ipaSha256"])
 with zipfile.ZipFile(ipa) as archive:

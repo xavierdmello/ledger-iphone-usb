@@ -1,0 +1,13 @@
+diff --git a/Makefile.app_params b/Makefile.app_params
+index 9a2ee9a..fb5362a 100644
+--- a/Makefile.app_params
++++ b/Makefile.app_params
+@@ -125,7 +125,7 @@ APP_LOAD_PARAMS += --appName $(APPNAME)
+ ifneq ($(APP_FLAGS_APP_LOAD_PARAMS),)
+ 	APP_LOAD_PARAMS += --appFlags $(lastword $(APP_FLAGS_APP_LOAD_PARAMS))
+ endif
+-APP_LOAD_PARAMS += --delete
++# Side-by-side install only. Never pre-delete an existing device app.
+ APP_LOAD_PARAMS += --tlv
+ APP_LOAD_PARAMS += --dataSize $$((0x`cat debug/app.map | grep _envram_data | tr -s ' ' | cut -f2 -d' ' |cut -f2 -d'x' ` - 0x`cat debug/app.map | grep _nvram_data | tr -s ' ' | cut -f2 -d' ' | cut -f2 -d'x'`))
+ APP_LOAD_PARAMS += --installparamsSize $$((0x`cat debug/app.map | grep _einstall_parameters | tr -s ' ' | cut -f2 -d' ' |cut -f2 -d'x'` - 0x`cat debug/app.map | grep _install_parameters | tr -s ' ' | cut -f2 -d' ' |cut -f2 -d'x'`))

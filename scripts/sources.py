@@ -54,6 +54,9 @@ def checkout(dest, name, spec, patch, local=None):
             raise SystemExit(f"{name}: upstream revision changed")
     git(dest, "checkout", "-q", "--detach", base)
     git(dest, "apply", "--index", "--whitespace=nowarn", "-", data=patch)
+    extra = PATCHES / "ethereum-usb" / (name + ".patch")
+    if extra.exists():
+        git(dest, "apply", "--index", "--whitespace=nowarn", "-", data=extra.read_bytes())
     if name == "app-ethereum" and not local:
         git(dest, "submodule", "update", "--init", "--recursive", "ethereum-plugin-sdk")
     print(f"{name}: applied to {base[:12]}", flush=True)

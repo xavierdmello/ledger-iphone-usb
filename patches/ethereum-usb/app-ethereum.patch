@@ -1,0 +1,60 @@
+diff --git a/Makefile b/Makefile
+index e0e85c3..8c0cb21 100644
+--- a/Makefile
++++ b/Makefile
+@@ -68,7 +68,7 @@ endif
+ # Application icons following guidelines:
+ # https://developers.ledger.com/docs/embedded-app/design-requirements/#device-icon
+ ICON_NANOX = icons/nanox_app_chain_$(CHAIN_ID).gif
+-ICON_NANOSP = icons/nanox_app_chain_$(CHAIN_ID).gif
++ICON_NANOSP = icons/ethereum_usb.pbm
+ ICON_STAX = icons/stax_app_chain_$(CHAIN_ID).gif
+ ICON_FLEX = icons/flex_app_chain_$(CHAIN_ID).gif
+ ICON_APEX_M = icons/apex_app_chain_$(CHAIN_ID).gif
+diff --git a/icons/ethereum_usb.pbm b/icons/ethereum_usb.pbm
+new file mode 100644
+index 0000000..108b6a6
+--- /dev/null
++++ b/icons/ethereum_usb.pbm
+@@ -0,0 +1,16 @@
++P1
++14 14
++0 0 0 0 0 0 0 0 0 0 0 0 0 0
++0 0 0 0 1 1 1 1 1 1 0 0 0 0
++0 0 0 0 1 0 0 0 0 1 0 0 0 0
++0 0 0 0 1 0 0 0 0 1 0 0 0 0
++0 0 1 1 1 1 1 1 1 1 1 1 0 0
++0 0 1 0 0 0 0 0 0 0 0 1 0 0
++0 0 1 0 0 1 0 0 1 0 0 1 0 0
++0 0 1 0 0 1 0 0 1 0 0 1 0 0
++0 0 1 0 0 0 0 0 0 0 0 1 0 0
++0 0 0 1 1 1 1 1 1 1 1 0 0 0
++0 0 0 0 0 1 0 0 1 0 0 0 0 0
++0 0 0 0 0 1 0 0 1 0 0 0 0 0
++0 0 0 0 0 1 1 1 1 0 0 0 0 0
++0 0 0 0 0 0 0 0 0 0 0 0 0 0
+diff --git a/makefile_conf/chain/ethereum.mk b/makefile_conf/chain/ethereum.mk
+index 5c57fef..d0d028f 100644
+--- a/makefile_conf/chain/ethereum.mk
++++ b/makefile_conf/chain/ethereum.mk
+@@ -7,5 +7,5 @@ CHAIN_ID = 1
+ PATH_APP_LOAD_PARAMS += "12381/3600"
+ CURVE_APP_LOAD_PARAMS += bls12381g1
+ DEFINES += HAVE_ETH2
+-APPNAME = "Ethereum"
++APPNAME = "Ethereum USB"
+ DEFINES += HAVE_BOLOS_APP_STACK_CANARY
+diff --git a/src/nbgl/ui_home.c b/src/nbgl/ui_home.c
+index adf96b4..a8756d4 100644
+--- a/src/nbgl/ui_home.c
++++ b/src/nbgl/ui_home.c
+@@ -266,8 +266,7 @@ static void get_appname_and_tagline(const char **appname, const char **tagline)
+             }
+         }
+     } else {  // Ethereum app
+-        mainnet_chain_id = ETHEREUM_MAINNET_CHAINID;
+-        *appname = get_network_name_from_chain_id(&mainnet_chain_id);
++        *appname = APPNAME;
+     }
+ }
+ 

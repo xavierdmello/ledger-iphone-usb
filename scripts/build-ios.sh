@@ -35,6 +35,10 @@ xcodebuild -workspace "$IOS/ledgerlivemobile.xcworkspace" -scheme ledgerlivemobi
 APP="$DD/Build/Products/Release-iphoneos/ledgerlivemobile.app"
 mkdir "$OUT/Payload"
 cp -R "$APP" "$OUT/Payload/"
+# Give the unsigned SideStore package its own update version.
+INFO="$OUT/Payload/ledgerlivemobile.app/Info.plist"
+/usr/libexec/PlistBuddy -c "Set :CFBundleShortVersionString 3.98.1" "$INFO"
+/usr/libexec/PlistBuddy -c "Set :CFBundleVersion 382" "$INFO"
 (cd "$OUT" && zip -qry LedgerWalletUSB.ipa Payload)
 mv "$OUT/LedgerWalletUSB.ipa" "$REPO/build/dist/"
 shasum -a 256 "$REPO/build/dist/LedgerWalletUSB.ipa"
