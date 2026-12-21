@@ -16,7 +16,7 @@ Outputs are `build/dist/ethereum.apdu` and `build/dist/ethereum.elf`. This comma
 
 ### Manual installation
 
-If you have Ledger’s `ledgerblue` 0.1.58 loader installed, download `ethereum.apdu`, `ethereum.elf` and `SHA256SUMS.txt` from v1.1.0. Check both hashes. Quit Ledger Wallet and unlock the Nano S Plus on the dashboard. From the download folder run
+If you have Ledger’s `ledgerblue` 0.1.58 loader installed, download `ethereum.apdu`, `ethereum.elf` and `SHA256SUMS.txt` from v1.1.2. Check both hashes. Quit Ledger Wallet and unlock the Nano S Plus on the dashboard. From the download folder run
 
 ```sh
 python -m ledgerblue.runScript --targetId 0x33100004 --scp --fileName ethereum.apdu --elfFile ethereum.elf
