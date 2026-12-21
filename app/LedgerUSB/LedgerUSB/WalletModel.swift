@@ -46,8 +46,8 @@ final class WalletModel: ObservableObject {
     // Methods handled locally; anything else read-only is forwarded to the RPC.
     private static let forwardPrefixes = ["eth_", "net_", "web3_"]
     private static let blocked: Set<String> = ["eth_sign", "eth_signTransaction", "eth_sendRawTransaction",
-                                               "eth_signTypedData", "eth_signTypedData_v1", "eth_signTypedData_v3",
-                                               "eth_signTypedData_v4", "eth_subscribe", "eth_unsubscribe"]
+                                               "eth_signTypedData", "eth_signTypedData_v1",
+                                               "eth_subscribe", "eth_unsubscribe"]
 
     /// `chainOverride` is used by WalletConnect, where each request names its own chain.
     func handle(method: String, params: [Any], origin: String, chainOverride: Chain? = nil) async throws -> Any {
@@ -91,6 +91,9 @@ final class WalletModel: ObservableObject {
         case "personal_sign":
             try requireConnected(origin)
             return try await personalSign(params)
+        case "eth_signTypedData_v4", "eth_signTypedData_v3":
+            try requireConnected(origin)
+            return try await signTypedData(params, on: chain)
         default:
             if Self.blocked.contains(method) { throw ProviderError.unsupported(method) }
             guard Self.forwardPrefixes.contains(where: { method.hasPrefix($0) }) else {
@@ -298,6 +301,43 @@ final class WalletModel: ObservableObject {
         }
         let sig = try await withLedger("Review the message on your Ledger") {
             try await self.ledger.signPersonalMessage(bytes)
+        }
+        return "0x" + EthCodec.hex(sig.r + sig.s + [sig.v]).lowercased()
+    }
+
+    /// eth_signTypedData_v4 / v3: params are [address, typedData], typedData as a JSON string or object.
+    /// v3 has no arrays of structs, which v4 encodes the same way, so one path serves both.
+    private func signTypedData(_ params: [Any], on chain: Chain) async throws -> String {
+        guard let account, params.count >= 2 else {
+            throw ProviderError.invalidParams("eth_signTypedData_v4 needs [address, typedData]")
+        }
+        // Some dApps send [typedData, address].
+        let (addr, raw) = params[0] is String && (params[0] as! String).hasPrefix("0x") && (params[0] as! String).count == 42
+            ? (params[0], params[1]) : (params[1], params[0])
+        guard let a = addr as? String, a.lowercased() == account.lowercased() else {
+            throw ProviderError.invalidParams("typed data is for another account")
+        }
+        var typed: [String: Any]
+        if let s = raw as? String, let d = s.data(using: .utf8),
+           let obj = try? JSONSerialization.jsonObject(with: d) as? [String: Any] {
+            typed = obj
+        } else if let obj = raw as? [String: Any] {
+            typed = obj
+        } else {
+            throw ProviderError.invalidParams("typed data isn't JSON")
+        }
+        // A message for another chain would be signed for that chain: refuse it, as wallets do.
+        if let domain = typed["domain"] as? [String: Any], let cid = domain["chainId"] {
+            let id: UInt64? = (cid as? NSNumber)?.uint64Value
+                ?? (cid as? String).flatMap { $0.hasPrefix("0x") ? UInt64($0.dropFirst(2), radix: 16) : UInt64($0) }
+            if let id, id != chain.id {
+                throw ProviderError.invalidParams("typed data is for chain \(id), but the wallet is on \(chain.id)")
+            }
+        }
+        typed = EIP712.withDomainType(typed)
+        let message = typed
+        let sig = try await withLedger("Review the message on your Ledger") {
+            try await self.ledger.signTypedData(message)
         }
         return "0x" + EthCodec.hex(sig.r + sig.s + [sig.v]).lowercased()
     }

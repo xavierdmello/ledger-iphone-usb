@@ -22,7 +22,7 @@ enum LedgerError: LocalizedError {
         case .status(let sw):
             switch sw {
             case 0x6985: return "Rejected on the Ledger."
-            case 0x6A80: return "The Ledger refused this data. For contract calls, turn on Blind signing in the Ethereum app's settings."
+            case 0x6A80: return "The Ledger refused this data. For contract calls and typed messages, turn on Blind signing in the Ethereum app's settings."
             case 0x6D00, 0x6E00: return "Open the Ethereum app on the Ledger."
             case 0x5515, 0x6982: return "Unlock the Ledger."
             default: return String(format: "Ledger returned status %04X.", sw)
@@ -91,6 +91,13 @@ actor LedgerDevice {
         let len = UInt32(message.count)
         let first = Self.pathBytes + [UInt8(len >> 24), UInt8((len >> 16) & 0xFF), UInt8((len >> 8) & 0xFF), UInt8(len & 0xFF)]
         let apdus = Self.chunked(ins: 0x08, firstPrefix: first, body: message)
+        return try Self.signature(try await exchange(apdus))
+    }
+
+    /// eth_signTypedData_v4: sends the schema and values (see EIP712.swift), then the sign command,
+    /// all in one session. v is 27 or 28.
+    func signTypedData(_ typedData: [String: Any]) async throws -> LedgerSignature {
+        let apdus = try EIP712.apdus(typedData: typedData, pathBytes: Self.pathBytes)
         return try Self.signature(try await exchange(apdus))
     }
 
