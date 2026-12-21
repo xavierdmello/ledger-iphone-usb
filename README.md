@@ -48,11 +48,10 @@ Unlock the Ledger and open **Ethereum USB** on it. On your iPhone, open **Ledger
 
 ## How it works
 
-While Ethereum USB is open, Ledger Wallet uses Apple’s CryptoTokenKit to send commands over USB. The Ledger asks for extra time while you review a transaction so the "smart card reader" connection stays open.
+iOS has built-in support for USB smart card readers through Apple’s CryptoTokenKit framework.
 
-| Change | Review the code |
-| --- | --- |
-| Enable the smart-card interface in Ethereum | [app-ethereum](patches/app-ethereum.patch) · [USB app](patches/ethereum-usb/app-ethereum.patch) |
-| Keep the connection alive during approval | [ledger-secure-sdk](patches/ledger-secure-sdk.patch) · [USB app](patches/ethereum-usb/ledger-secure-sdk.patch) |
-| Send commands over USB from iOS | [device-sdk-ts](patches/device-sdk-ts.patch) |
-| Connect, onboard and use the device in Ledger Wallet | [ledger-live](patches/ledger-live.patch) · [USB app](patches/ethereum-usb/ledger-live.patch) |
+Ledger’s SDK already supports the USB smart card protocol (CCID), so I enabled it in the Ethereum app and added a USB transport to Ledger Wallet on iOS.
+
+One interesting problem was that iOS would time out while you were reviewing a transaction on the Ledger. I fixed this by having the Ledger periodically send CCID time extensions until you approve or reject it.
+
+The changes to Ledger’s original code are available in [patches/](patches/).
