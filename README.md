@@ -16,7 +16,7 @@ You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Everything is on
    ```bash
    curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/install.sh | bash
    ```
-   Approve each step on the Ledger. The script checks the app's SHA-256 and uses Ledger's own loader, [ledgerblue](https://github.com/LedgerHQ/blue-loader-python).
+
 2. **Install Ledger USB on your iPhone** with [SideStore](https://sidestore.io). In SideStore, go to **Sources → +**, paste this URL, then install Ledger USB from the source:
    ```
    https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json
