@@ -12,9 +12,19 @@ Start Docker and run
 
 The script fetches Ethereum 1.24.0, its Ethereum plugin SDK submodule and Ledger Secure SDK v27.5.3. It checks the release tags against their pinned commits, applies the patches, then compiles for `nanos2` using the pinned Ledger builder image. The home icon is generated before compilation so its position in the binary matches the release.
 
-Outputs are `build/dist/ethereum-usb-nanosp-1.24.0.apdu` and `build/dist/ethereum-usb-nanosp-1.24.0.elf`. This command does not install anything on your device. The [installer](../scripts/install.py) downloads the published files and checks both hashes before loading them. To download and verify without connecting a device, run `python3 scripts/install.py --download-only`.
+Outputs are `build/dist/ethereum.apdu` and `build/dist/ethereum.elf`. This command does not install anything on your device. The [installer](../scripts/install.py) downloads the published files and checks both hashes before loading them. To download and verify without connecting a device, run `python3 scripts/install.py --download-only`.
 
 To test the installer without accessing USB, run `py scripts/install.py --check` on Windows or `python3 scripts/install.py --check` on macOS and Linux. This verifies the files and starts Ledger’s loader with `--help` in a temporary virtual environment. On Debian or Ubuntu, install `python3-venv` if needed. Linux also requires [Ledger USB permissions](https://github.com/LedgerHQ/udev-rules) for hardware access.
+
+### Manual installation
+
+The Python installer handles both device files. If you already have Ledger’s `ledgerblue` 0.1.58 loader set up, you can instead download `ethereum.apdu`, `ethereum.elf` and `SHA256SUMS.txt` from the same release. Verify both device files against the SHA-256 list first. Quit Ledger Wallet and unlock the Nano S Plus on its dashboard. From that folder in your loader environment, run
+
+```sh
+python -m ledgerblue.runScript --targetId 0x33100004 --scp --fileName ethereum.apdu --elfFile ethereum.elf
+```
+
+Review the prompts on the device. This replaces the official Ethereum app with the unofficial build.
 
 ## iPhone
 
@@ -54,12 +64,13 @@ Run `python3 scripts/sources.py check` to test the recorded patches against loca
 
 ## Releases
 
-The GitHub release version, iPhone app version and Ethereum version are independent. v1.0.1 corrects the source snapshot for the existing Ledger Wallet USB 3.98.0 and Ethereum 1.24.0 downloads. The earlier v1.0 source tag still contains the retired standalone iPhone app.
+The GitHub release version, iPhone app version and Ethereum version are independent. v1.0.2 adds the Python installer and shortens the device filenames. The wallet and device binaries are unchanged. v1.0.1 corrects the source snapshot for the existing Ledger Wallet USB 3.98.0 and Ethereum 1.24.0 downloads. The earlier v1.0 source tag still contains the retired standalone iPhone app.
 
-For a new release, review the artifacts, update the installer URL and device hashes, SideStore URLs and metadata, README installer revision and `ipaSha256` in the manifest. Verify the exact files to distribute with
+For a new release, review the artifacts, update the installer URL and device hashes, SideStore URLs and metadata, README download link and `ipaSha256` in the manifest. Verify the exact files to distribute with
 
 ```sh
+cp scripts/install.py build/dist/
 python3 scripts/verify-release.py build/dist > build/dist/SHA256SUMS.txt
 ```
 
-The IPA hash identifies the distributed archive. Local Xcode builds and ZIP timestamps can differ. Tag the reviewed commit and attach the three files plus the checksum list to that tag. Check the published URLs against the checksums before pointing SideStore users at the release.
+The IPA hash identifies the distributed archive. Local Xcode builds and ZIP timestamps can differ. Tag the reviewed commit and attach the four files plus the checksum list to that tag. Check the published URLs against the checksums before pointing SideStore users at the release.

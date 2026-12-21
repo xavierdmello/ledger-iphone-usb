@@ -16,14 +16,14 @@
       "localizedDescription": "Ledger Wallet (Ledger Live) with USB support added, so a Ledger Nano S Plus works on iPhone over a USB-C cable. No Bluetooth needed.\n\nUnofficial: built from Ledger's open-source app with a small, public change, until Ledger ships it. Not affiliated with Ledger. Your keys never leave the Ledger, and you confirm everything on its screen.\n\nRequires the modified Ethereum app on your Ledger; see the GitHub page for setup and safety notes.",
       "iconURL": "https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/assets/icon.png",
       "tintColor": "000000",
-      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.1/LedgerWalletUSB.ipa",
+      "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.2/LedgerWalletUSB.ipa",
       "screenshotURLs": [],
       "versions": [
         {
           "version": "3.98.0",
           "date": "2026-12-21T00:00:00Z",
           "localizedDescription": "Ledger Wallet 3.98.0 with USB support.",
-          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.1/LedgerWalletUSB.ipa",
+          "downloadURL": "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.2/LedgerWalletUSB.ipa",
           "size": 72819763,
           "minOSVersion": "16.4"
         }

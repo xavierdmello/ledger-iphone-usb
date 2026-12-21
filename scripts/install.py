@@ -11,10 +11,10 @@ import tempfile
 import urllib.request
 import venv
 
-RELEASE = "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.1"
+RELEASE = "https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.2"
 FILES = {
-    "ethereum-usb-nanosp-1.24.0.apdu": "cfb620288877036d1dffe3a3bb273f7a985f2c314a6e7165a867e0ec7d4ce725",
-    "ethereum-usb-nanosp-1.24.0.elf": "87a036e08f2f83531a65e21b7e428f385383090451b333a4b402d652b842fd58",
+    "ethereum.apdu": "cfb620288877036d1dffe3a3bb273f7a985f2c314a6e7165a867e0ec7d4ce725",
+    "ethereum.elf": "87a036e08f2f83531a65e21b7e428f385383090451b333a4b402d652b842fd58",
 }
 LOADER = ["ledgerblue==0.1.58", "hidapi==0.15.0", "bleak==1.1.1"]
 

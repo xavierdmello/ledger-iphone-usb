@@ -1,6 +1,7 @@
 name: Check Ledger installer
 on:
   push:
+    branches: ['**']
     paths:
       - scripts/install.py
       - .github/workflows/installer.yml

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the three release files against the installer and SideStore metadata."""
+"""Check release assets against the installer and SideStore metadata."""
 import hashlib
 import json
 import plistlib
@@ -25,6 +25,7 @@ def check(name, expected):
     checksums.append(f"{digest}  {name}")
 
 
+check("install.py", hashlib.sha256((root / "scripts/install.py").read_bytes()).hexdigest())
 for name, digest in FILES.items():
     check(name, digest)
 

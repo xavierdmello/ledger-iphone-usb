@@ -13,6 +13,6 @@ docker run --rm --user "$(id -u):$(id -g)" -e HOME=/tmp -e BOLOS_SDK=/sdk \
         make TARGET=nanos2 -j8'
 mkdir -p build/dist
 for ext in apdu elf; do
-    cp "$work/app-ethereum/bin/app.$ext" "build/dist/ethereum-usb-nanosp-1.24.0.$ext"
+    cp "$work/app-ethereum/bin/app.$ext" "build/dist/ethereum.$ext"
 done
-shasum -a 256 build/dist/ethereum-usb-nanosp-1.24.0.{apdu,elf}
+shasum -a 256 build/dist/ethereum.{apdu,elf}
