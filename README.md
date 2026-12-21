@@ -12,7 +12,7 @@ Currently supported: **Ledger Nano S Plus**.
 
 You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Everything is on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
 
-1. **Install the modified Ethereum app on your Ledger** from a Mac or Linux computer (read [Is it safe?](#is-it-safe) first). Quit Ledger Wallet, plug in the Ledger, unlock it, then run:
+1. **Install the modified Ethereum app on your Ledger** from a Mac or Linux computer. Quit Ledger Wallet, plug in the Ledger, unlock it, then run:
    ```bash
    curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/install.sh | bash
    ```
