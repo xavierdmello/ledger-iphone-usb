@@ -51,7 +51,7 @@ If Ledger ships this officially, these caveats go away.
 
 ### Why does this exist?
 
-To prove it works, so Ledger ships it in the official app. This isn't an unofficial wallet; the demo app is just proof.
+To prove it works, so Ledger ships it in the official app.
 
 ### How can I help get this shipped?
 
