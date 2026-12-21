@@ -46,6 +46,8 @@ Install or update **Ledger Wallet USB (unofficial)** to 3.98.1. It appears as **
 
 Unlock the Ledger and open **Ethereum USB** on it. On your iPhone, open **Ledger USB**, connect over USB and add your Ethereum account.
 
+Ethereum USB keeps its own settings, separate from the official Ethereum app. If a transaction asks for Blind signing, turn it on in Ethereum USB’s settings on the Ledger.
+
 ## How it works
 
 iOS has built-in support for USB smart card readers through Apple’s CryptoTokenKit framework.

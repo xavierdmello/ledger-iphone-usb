@@ -1,8 +1,29 @@
 diff --git a/apps/ledger-live-mobile/src/locales/en/common.json b/apps/ledger-live-mobile/src/locales/en/common.json
-index aa3c5e60..32b42317 100644
+index aa3c5e60..7ddd02cc 100644
 --- a/apps/ledger-live-mobile/src/locales/en/common.json
 +++ b/apps/ledger-live-mobile/src/locales/en/common.json
-@@ -7820,7 +7820,7 @@
+@@ -718,6 +718,10 @@
+       "title": "Open {{appName}} on your Ledger",
+       "description": "Over USB on iPhone, Ledger Wallet can only reach the app that's open on your Ledger. Open {{appName}} on it, then try again."
+     },
++    "UsbAppUpdateRequired": {
++      "title": "Update {{appName}} on your Ledger",
++      "description": "Ledger Wallet needs {{appName}} {{minVersion}} or later. Install the latest version from a computer, then try again."
++    },
+     "UsbDashboardUnavailable": {
+       "title": "Not available over USB on iPhone",
+       "description": "This needs your Ledger's dashboard, which an iPhone can't reach over USB. Use Ledger Wallet on a computer or Android phone for app installs, Genuine Check and firmware updates."
+@@ -937,7 +941,8 @@
+       "description": "Something went wrong. Please try again. If the problem persists, please save your logs using the button below and provide them to Ledger Support."
+     },
+     "EthAppPleaseEnableContractData": {
+-      "title": "Enable Blind signing or Contract data in Ethereum app"
++      "title": "Enable Blind signing or Contract data in Ethereum app",
++      "description": "Turn it on in the app's settings on your Ledger. Over USB on iPhone, that's Ethereum USB, which has its own settings."
+     },
+     "EthAppTransactionSigningFailed": {
+       "title": "The Ethereum app couldn't sign this transaction",
+@@ -7820,7 +7825,7 @@
        "showAllCTA": "Show all {{count}} Ledgers",
        "showLessCTA": "Show less",
        "otgBanner": "To use Ledger Nano S or Ledger Nano S Plus, connect with the USB cable.",
@@ -11,12 +32,35 @@ index aa3c5e60..32b42317 100644
        "connectExistingLedger": "Connect an existing Ledger",
        "connectExistingLedgerDescription": "If your Ledger is already set up",
        "setUpNewLedger": "Set up a new Ledger",
+diff --git a/libs/ledger-live-common/src/errors.ts b/libs/ledger-live-common/src/errors.ts
+index 74ef3d3d..cb636e07 100644
+--- a/libs/ledger-live-common/src/errors.ts
++++ b/libs/ledger-live-common/src/errors.ts
+@@ -1136,6 +1136,18 @@ export class UsbOpenAppRequired extends Error {
+   }
+ }
+ 
++/** iOS over USB: the open app is older than the wallet requires, and can't be updated over USB. */
++export class UsbAppUpdateRequired extends Error {
++  override name = "UsbAppUpdateRequired";
++  appName: string;
++  minVersion: string;
++  constructor(appName: string, minVersion: string) {
++    super("UsbAppUpdateRequired");
++    this.appName = appName;
++    this.minVersion = minVersion;
++  }
++}
++
+ /** iOS over USB: the action needs the device dashboard, which isn't reachable over USB. */
+ export class UsbDashboardUnavailable extends Error {
+   override name = "UsbDashboardUnavailable";
 diff --git a/libs/ledger-live-common/src/hw/connectApp.test.ts b/libs/ledger-live-common/src/hw/connectApp.test.ts
-index 9da71c96..ca90018f 100644
+index 9da71c96..a19ebfc7 100644
 --- a/libs/ledger-live-common/src/hw/connectApp.test.ts
 +++ b/libs/ledger-live-common/src/hw/connectApp.test.ts
 @@ -1,8 +1,16 @@
-+import { CommandResultFactory } from "@ledgerhq/device-management-kit";
++import { CommandResultFactory, DeviceModelId } from "@ledgerhq/device-management-kit";
  import Transport from "@ledgerhq/hw-transport";
 -import { firstValueFrom, from } from "rxjs";
 +import { firstValueFrom, from, of } from "rxjs";
@@ -33,7 +77,7 @@ index 9da71c96..ca90018f 100644
  jest.mock("./deviceAccess");
  const mockedWithDevice = jest.mocked(withDevice);
  
-@@ -21,3 +29,54 @@ describe("connectApp", () => {
+@@ -21,3 +29,68 @@ describe("connectApp", () => {
      ).rejects.toMatchObject({ name: "DmkTransportRequired" });
    });
  });
@@ -48,10 +92,10 @@ index 9da71c96..ca90018f 100644
 +    jest.restoreAllMocks();
 +  });
 +
-+  function start(current: string, requested = "Ethereum", type = "USB") {
++  function start(current: string, requested = "Ethereum", type = "USB", version = "1.24.0") {
 +    const dmk = {
-+      getConnectedDevice: () => ({ type }),
-+      sendCommand: jest.fn().mockResolvedValue(CommandResultFactory({ data: { name: current, version: "1.24.0" } })),
++      getConnectedDevice: () => ({ type, modelId: DeviceModelId.NANO_SP }),
++      sendCommand: jest.fn().mockResolvedValue(CommandResultFactory({ data: { name: current, version } })),
 +      executeDeviceAction: jest.fn(),
 +    };
 +    const transport = Object.assign(new Transport(), { dmk, sessionId: "test" });
@@ -76,6 +120,20 @@ index 9da71c96..ca90018f 100644
 +    await expect(result).rejects.toMatchObject({ name: "UsbOpenAppRequired", appName: "Ethereum USB" });
 +    expect(dmk.executeDeviceAction).not.toHaveBeenCalled();
 +  });
++  it("asks for a newer Ethereum USB if the open one is too old", async () => {
++    const { result, dmk } = start("Ethereum USB", "Ethereum", "USB", "1.19.0");
++    await expect(result).rejects.toMatchObject({
++      name: "UsbAppUpdateRequired",
++      appName: "Ethereum USB",
++      minVersion: "1.20.0",
++    });
++    expect(dmk.executeDeviceAction).not.toHaveBeenCalled();
++  });
++  it("accepts a prerelease of the minimum version", async () => {
++    const { result, dmk } = start("Ethereum USB", "Ethereum", "USB", "1.20.0-rc1");
++    await result;
++    expect(dmk.executeDeviceAction).toHaveBeenCalled();
++  });
 +  it("leaves Bluetooth alone", async () => {
 +    const { result, dmk } = start("Ethereum", "Ethereum", "BLE");
 +    await result;
@@ -89,25 +147,81 @@ index 9da71c96..ca90018f 100644
 +  });
 +});
 diff --git a/libs/ledger-live-common/src/hw/connectApp.ts b/libs/ledger-live-common/src/hw/connectApp.ts
-index 6a677c28..5d68603a 100644
+index 6a677c28..c0383577 100644
 --- a/libs/ledger-live-common/src/hw/connectApp.ts
 +++ b/libs/ledger-live-common/src/hw/connectApp.ts
-@@ -230,13 +230,16 @@ export default function connectAppFactory({
+@@ -1,4 +1,5 @@
+ import { Observable, from, throwError } from "rxjs";
++import semver from "semver";
+ import { switchMap } from "rxjs/operators";
+ import { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+ import type { AppOp, SkippedAppOp } from "../apps/types";
+@@ -10,6 +11,7 @@ import { buildApplicationDependency } from "../device/buildApplicationDependency
+ import { LockedDeviceEvent } from "./actions/types";
+ import {
+   type ApplicationDependency,
++  type DeviceModelId,
+   GetAppAndVersionCommand,
+   isSuccessCommandResult,
+ } from "@ledgerhq/device-management-kit";
+@@ -18,7 +20,7 @@ import { ConnectAppEventMapper } from "./connectAppEventMapper";
+ import { DeviceId } from "@domain/entity-client-identity";
+ import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+ import { isDmkTransport } from "./dmkUtils";
+-import { DmkTransportRequired, UsbOpenAppRequired } from "../errors";
++import { DmkTransportRequired, UsbAppUpdateRequired, UsbOpenAppRequired } from "../errors";
+ import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
+ /**
+  * Represents the deprecation status of a device.
+@@ -167,6 +169,24 @@ export type ConnectAppEvent =
+ const appNameToDependency = (appName: string): ApplicationDependency =>
+   buildApplicationDependency(appName, getMinVersion);
+ 
++/**
++ * iOS over USB: the lowest version of the open app that the wallet requires for this device
++ * model, if the open version is older. The dashboard can't be reached to update the app, so
++ * this is checked before connecting instead of letting the device action try to.
++ */
++const missingUsbAppVersion = (
++  application: ApplicationDependency,
++  modelId: DeviceModelId | undefined,
++  version: string | undefined,
++): string | undefined =>
++  application.constraints?.find(
++    c =>
++      c.minVersion !== "latest" &&
++      (!c.applicableModels || (modelId !== undefined && c.applicableModels.includes(modelId))) &&
++      (!c.exemptModels || modelId === undefined || !c.exemptModels.includes(modelId)) &&
++      !(version && semver.valid(version) && semver.gte(version, c.minVersion)),
++  )?.minVersion;
++
+ export default function connectAppFactory({
+   allowNonOnboardedDevice = false,
+ }: {
+@@ -230,13 +250,24 @@ export default function connectAppFactory({
          return from(dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() })).pipe(
            switchMap(result => {
              const currentApp = isSuccessCommandResult(result) ? result.data.name : undefined;
 -            if (currentApp !== appName) {
 -              return throwError(() => new UsbOpenAppRequired(appName));
++            const currentVersion = isSuccessCommandResult(result) ? result.data.version : undefined;
 +            // Keep Ethereum's version constraints while targeting the separate USB app.
 +            const usbAppName = appName === "Ethereum" ? "Ethereum USB" : appName;
 +            if (currentApp !== usbAppName) {
 +              return throwError(() => new UsbOpenAppRequired(usbAppName));
++            }
++            const application = { ...deviceAction.input.application, name: usbAppName };
++            const { modelId } = dmk.getConnectedDevice({ sessionId });
++            const minVersion = missingUsbAppVersion(application, modelId, currentVersion);
++            if (minVersion !== undefined) {
++              const required = semver.coerce(minVersion)?.version ?? minVersion;
++              return throwError(() => new UsbAppUpdateRequired(usbAppName, required));
              }
              return run(
                new ConnectAppDeviceAction({
                  input: {
                    ...deviceAction.input,
-+                  application: { ...deviceAction.input.application, name: usbAppName },
++                  application,
                    dependencies: [],
                    requireLatestFirmware: false,
                    allowMissingApplication: true,
