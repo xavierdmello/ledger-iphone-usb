@@ -2,7 +2,7 @@
 
 Turns out you can get an iPhone to talk to a custom USB device by making the device emulate a smart card reader.
 
-I got this working on my Ledger Nano S Plus. I’d love to see someone try it on a Raspberry Pi Pico or an Arduino.
+I got this working on my Ledger Nano S Plus. Would love to see someone try this in a project with a Raspberry Pi Pico or an Arduino.
 
 ## How to use
 
