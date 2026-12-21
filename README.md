@@ -34,13 +34,13 @@ Look for **Ethereum USB** on the device. It shows as **not genuine** because Led
 
 ### 2. Install Ledger Wallet USB on your iPhone
 
-[Set up SideStore](https://docs.sidestore.io/docs/installation/prerequisites) if needed. Tap **Sources → +** and paste this URL.
+Set up [AltStore](https://faq.altstore.io/) or [SideStore](https://docs.sidestore.io/docs/installation/prerequisites) if needed. In either one, tap **Sources → +** and paste this URL.
 
 ```text
 https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json
 ```
 
-Install or update **Ledger Wallet USB (unofficial)** to 3.98.1. It appears as **Ledger USB** on your home screen.
+Install or update **Ledger Wallet USB (unofficial)** to 3.98.2. It appears as **Ledger USB** on your home screen.
 
 ### 3. Plug your Ledger into your iPhone
 
