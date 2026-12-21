@@ -1,0 +1,1186 @@
+diff --git a/.changeset/ios-usb-ccid-discovery.md b/.changeset/ios-usb-ccid-discovery.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..4754c782db67809932afe9cec8a5ea639ecfdc97
+--- /dev/null
++++ b/.changeset/ios-usb-ccid-discovery.md
+@@ -0,0 +1,5 @@
++---
++"@ledgerhq/live-dmk-mobile": minor
++---
++
++Scan for USB devices on iOS too when connecting a new device, so a Nano S Plus plugged in over USB-C (CCID) shows up.
+diff --git a/.changeset/ios-usb-ccid-nano-s-plus.md b/.changeset/ios-usb-ccid-nano-s-plus.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..9fb3b3102a22d050a6b313e584a6010a084ca0ad
+--- /dev/null
++++ b/.changeset/ios-usb-ccid-nano-s-plus.md
+@@ -0,0 +1,5 @@
++---
++"live-mobile": minor
++---
++
++Let iOS users pick the Nano S Plus: it connects over USB-C as a smart-card (CCID) reader through the device-transport-kit-react-native-hid iOS module.
+diff --git a/.changeset/ios-usb-ccid-open-app.md b/.changeset/ios-usb-ccid-open-app.md
+new file mode 100644
+index 0000000000000000000000000000000000000000..16ef6bb28668e576b39a5102d459e0e7e65951ad
+--- /dev/null
++++ b/.changeset/ios-usb-ccid-open-app.md
+@@ -0,0 +1,6 @@
++---
++"@ledgerhq/live-common": minor
++"live-mobile": minor
++---
++
++iOS over USB (CCID): use the app already open on the device without dashboard steps, ask the user to open the requested app otherwise, and explain that app installs, Genuine Check and firmware updates need the dashboard, which isn't reachable over USB on iPhone.
+diff --git a/apps/ledger-live-mobile/ios/AppDelegate.swift b/apps/ledger-live-mobile/ios/AppDelegate.swift
+index 0deb3c30c1fd95d0fdbfa5f923e1527dde429042..54a314accc566cc5dafc8c50c6b250e1aacf0102 100644
+--- a/apps/ledger-live-mobile/ios/AppDelegate.swift
++++ b/apps/ledger-live-mobile/ios/AppDelegate.swift
+@@ -283,3 +283,53 @@ class ReactNativeDelegate: ExpoReactNativeFactoryDelegate {
+   }
+ }
+ 
++
++// MARK: - Scene life cycle
++// Apps built with the iOS 27 SDK must adopt UIScene or they fail to launch. RCTAppDelegate still
++// creates its window in application(_:didFinishLaunchingWithOptions:); this attaches that window to
++// the scene and forwards the scene events the AppDelegate handled before.
++
++@objc(LLSceneDelegate)
++class SceneDelegate: UIResponder, UIWindowSceneDelegate {
++  private var appDelegate: AppDelegate? { UIApplication.shared.delegate as? AppDelegate }
++
++  func scene(
++    _ scene: UIScene,
++    willConnectTo session: UISceneSession,
++    options connectionOptions: UIScene.ConnectionOptions
++  ) {
++    guard let windowScene = scene as? UIWindowScene, let window = appDelegate?.window else { return }
++    window.windowScene = windowScene
++    window.frame = windowScene.coordinateSpace.bounds
++    window.makeKeyAndVisible()
++
++    if let context = connectionOptions.urlContexts.first {
++      RCTLinkingManager.application(UIApplication.shared, open: context.url, options: [:])
++    }
++    if let activity = connectionOptions.userActivities.first {
++      _ = RCTLinkingManager.application(UIApplication.shared, continue: activity, restorationHandler: { _ in })
++    }
++  }
++
++  func sceneDidBecomeActive(_ scene: UIScene) {
++    appDelegate?.applicationDidBecomeActive(UIApplication.shared)
++  }
++
++  func sceneWillEnterForeground(_ scene: UIScene) {
++    appDelegate?.applicationWillEnterForeground(UIApplication.shared)
++  }
++
++  func sceneDidEnterBackground(_ scene: UIScene) {
++    appDelegate?.applicationDidEnterBackground(UIApplication.shared)
++  }
++
++  func scene(_ scene: UIScene, openURLContexts URLContexts: Set<UIOpenURLContext>) {
++    for context in URLContexts {
++      RCTLinkingManager.application(UIApplication.shared, open: context.url, options: [:])
++    }
++  }
++
++  func scene(_ scene: UIScene, continue userActivity: NSUserActivity) {
++    _ = RCTLinkingManager.application(UIApplication.shared, continue: userActivity, restorationHandler: { _ in })
++  }
++}
+diff --git a/apps/ledger-live-mobile/ios/Podfile b/apps/ledger-live-mobile/ios/Podfile
+index 09749dedf2e473fc5edc0f017aa84f20772465d2..fd70f0a9cefb4bd206f499326f7fc514b47b9c9e 100644
+--- a/apps/ledger-live-mobile/ios/Podfile
++++ b/apps/ledger-live-mobile/ios/Podfile
+@@ -87,6 +87,12 @@ target 'ledgerlivemobile' do
+         config.build_settings["LD"] = "clang"
+         config.build_settings["CXX"] = "clang++"
+         config.build_settings["LDPLUSPLUS"] = "clang++"
++
++        # Xcode 27: DatadogSDKReactNative-Swift.h uses RCTPromise*Block without importing
++        # React, which breaks the pod's .mm files. Pre-include the bridge header there.
++        if target.name == 'DatadogSDKReactNative'
++          config.build_settings['OTHER_CPLUSPLUSFLAGS'] = '$(inherited) -include React/RCTBridgeModule.h'
++        end
+       end
+     end
+ 
+diff --git a/apps/ledger-live-mobile/ios/Podfile.lock b/apps/ledger-live-mobile/ios/Podfile.lock
+index 12ff487aee7dad467b15b8fc14abb3b09687ac09..4b4e78ee48ebe776520adbfa400d48e6c11ace22 100644
+--- a/apps/ledger-live-mobile/ios/Podfile.lock
++++ b/apps/ledger-live-mobile/ios/Podfile.lock
+@@ -120,6 +120,34 @@ PODS:
+     - OpenTelemetry-Swift-Api (~> 2.5.0)
+   - DatadogWebViewTracking (3.16.0):
+     - DatadogInternal (= 3.16.0)
++  - device-transport-kit-react-native-hid (1.1.0):
++    - boost
++    - DoubleConversion
++    - fast_float
++    - fmt
++    - glog
++    - hermes-engine
++    - RCT-Folly
++    - RCT-Folly/Fabric
++    - RCTRequired
++    - RCTTypeSafety
++    - React-Core
++    - React-debug
++    - React-Fabric
++    - React-featureflags
++    - React-graphics
++    - React-ImageManager
++    - React-jsi
++    - React-NativeModulesApple
++    - React-RCTFabric
++    - React-renderercss
++    - React-rendererdebug
++    - React-utils
++    - ReactCodegen
++    - ReactCommon/turbomodule/bridging
++    - ReactCommon/turbomodule/core
++    - SocketRocket
++    - Yoga
+   - DoubleConversion (1.1.6)
+   - EXApplication (57.0.3):
+     - ExpoModulesCore
+@@ -3982,6 +4010,7 @@ DEPENDENCIES:
+   - "braze-react-native-sdk (from `../../../node_modules/.pnpm/@braze+react-native-sdk@24.0.0/node_modules/@braze/react-native-sdk`)"
+   - "callstack-repack (from `../../../node_modules/.pnpm/@callstack+repack@5.4.6_patch_hash=5bcd139af7a7_b4c5246e7e94a7a836d523dd72c46c39/node_modules/@callstack/repack`)"
+   - "DatadogSDKReactNative (from `../../../node_modules/.pnpm/@datadog+mobile-react-native@3.7.0_react-native_cf4626f921f454b4993be406afdce77a/node_modules/@datadog/mobile-react-native`)"
++  - "device-transport-kit-react-native-hid (from `../../../node_modules/.pnpm/@ledgerhq+device-transport-kit-react-native-hid_b667087387ba7187669d6fe82e252c18/node_modules/@ledgerhq/device-transport-kit-react-native-hid`)"
+   - "DoubleConversion (from `../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/DoubleConversion.podspec`)"
+   - "EXApplication (from `../../../node_modules/.pnpm/expo-application@57.0.3_expo@57.0.31_patch_hash_ca483dab5f7ebdb534d7ea3d57bc4a4d/node_modules/expo-application/ios`)"
+   - "EXConstants (from `../../../node_modules/.pnpm/expo-constants@57.0.25_expo@57.0.31_patch_hash=_09278695e2092107692dde5424b3837d/node_modules/expo-constants/ios`)"
+@@ -4179,6 +4208,8 @@ EXTERNAL SOURCES:
+     :path: "../../../node_modules/.pnpm/@callstack+repack@5.4.6_patch_hash=5bcd139af7a7_b4c5246e7e94a7a836d523dd72c46c39/node_modules/@callstack/repack"
+   DatadogSDKReactNative:
+     :path: "../../../node_modules/.pnpm/@datadog+mobile-react-native@3.7.0_react-native_cf4626f921f454b4993be406afdce77a/node_modules/@datadog/mobile-react-native"
++  device-transport-kit-react-native-hid:
++    :path: "../../../node_modules/.pnpm/@ledgerhq+device-transport-kit-react-native-hid_b667087387ba7187669d6fe82e252c18/node_modules/@ledgerhq/device-transport-kit-react-native-hid"
+   DoubleConversion:
+     :podspec: "../../../node_modules/.pnpm/react-native@0.86.3_patch_hash=5b8cb5bb5aee68d1_69ba5e385691dd02880ba6ab44cc9b01/node_modules/react-native/third-party-podspecs/DoubleConversion.podspec"
+   EXApplication:
+@@ -4478,6 +4509,7 @@ SPEC CHECKSUMS:
+   DatadogSDKReactNative: 44a9c6086ae7f8dfaea55d98a3b63721e7c76998
+   DatadogTrace: 5ef84e254e2e1d337bc52e0cdf16396ca102aeb1
+   DatadogWebViewTracking: e0470157f55a83680a549d79ba2985e0d17465db
++  device-transport-kit-react-native-hid: f667ee2e54cb45de1d1e592e24ac732ff0ba4e3f
+   DoubleConversion: cb417026b2400c8f53ae97020b2be961b59470cb
+   EXApplication: a727f05eb8592f0bc764f6ab8d51eacc158652ec
+   EXConstants: e59c28e02833575201660b07e9d5b1efd49bfc0f
+@@ -4649,6 +4681,6 @@ SPEC CHECKSUMS:
+   Yoga: 9690ea6ce9c77aee633f4815cc42202c701edbd8
+   ZcashUtilsReactNative: 02e9061a13d4ce9cfd552fba21449096b17fcee3
+ 
+-PODFILE CHECKSUM: 20d49087fd35232802ae4543513f1e09703e69f5
++PODFILE CHECKSUM: 659bfc01e1016fcf8c59d86a69eb4d04394fb4cb
+ 
+-COCOAPODS: 1.14.3
++COCOAPODS: 1.17.0
+diff --git a/apps/ledger-live-mobile/ios/ledgerlivemobile/Info.plist b/apps/ledger-live-mobile/ios/ledgerlivemobile/Info.plist
+index 92e74fabab8c34016475995451bd4e1edf2e1bef..94e40f3f8ecaa7fa0426ac279874b30dafe4e4ea 100644
+--- a/apps/ledger-live-mobile/ios/ledgerlivemobile/Info.plist
++++ b/apps/ledger-live-mobile/ios/ledgerlivemobile/Info.plist
+@@ -111,6 +111,23 @@
+ 		<string>fetch</string>
+ 		<string>remote-notification</string>
+ 	</array>
++	<key>UIApplicationSceneManifest</key>
++	<dict>
++		<key>UIApplicationSupportsMultipleScenes</key>
++		<false/>
++		<key>UISceneConfigurations</key>
++		<dict>
++			<key>UIWindowSceneSessionRoleApplication</key>
++			<array>
++				<dict>
++					<key>UISceneConfigurationName</key>
++					<string>Default Configuration</string>
++					<key>UISceneDelegateClassName</key>
++					<string>LLSceneDelegate</string>
++				</dict>
++			</array>
++		</dict>
++	</dict>
+ 	<key>UILaunchStoryboardName</key>
+ 	<string>SplashScreen</string>
+ 	<key>UIRequiredDeviceCapabilities</key>
+diff --git a/apps/ledger-live-mobile/src/components/SelectDevice2/index.tsx b/apps/ledger-live-mobile/src/components/SelectDevice2/index.tsx
+index 0fd516d286c1887b63cae8b4c575d6b0230e2f6f..d57361e48b634ea20f2c381b364b503f88ddfead 100644
+--- a/apps/ledger-live-mobile/src/components/SelectDevice2/index.tsx
++++ b/apps/ledger-live-mobile/src/components/SelectDevice2/index.tsx
+@@ -673,7 +673,7 @@ export default function SelectDevice({
+                       </Flex>
+                     </Touchable>
+                   )}
+-                  {Platform.OS === "android" &&
++                  {(Platform.OS === "android" || Platform.OS === "ios") &&
+                     hidDevices.length === 0 &&
+                     ProxyDevice === undefined && (
+                       <Text
+@@ -685,7 +685,11 @@ export default function SelectDevice({
+                         mt={3}
+                         mb={3}
+                       >
+-                        {t("manager.selectDevice.otgBanner")}
++                        {t(
++                          Platform.OS === "ios"
++                            ? "manager.selectDevice.usbBannerIos"
++                            : "manager.selectDevice.otgBanner",
++                        )}
+                       </Text>
+                     )}
+                 </Flex>
+diff --git a/apps/ledger-live-mobile/src/live-common-setup.ts b/apps/ledger-live-mobile/src/live-common-setup.ts
+index 86c70bd4d8b9f0c5daac3f9a62d5d147cea1b39f..66fb0245c0502da83b91761e3e1d38347bd130ce 100644
+--- a/apps/ledger-live-mobile/src/live-common-setup.ts
++++ b/apps/ledger-live-mobile/src/live-common-setup.ts
+@@ -6,6 +6,7 @@ import { bridgeEnvToNetworkState } from "@ledgerhq/live-common/network/setup";
+ import { setWalletAPIVersion } from "@ledgerhq/live-common/wallet-api/version";
+ import { WALLET_API_VERSION } from "@ledgerhq/live-common/wallet-api/constants";
+ import { setDeviceMode } from "@ledgerhq/live-common/hw/actions/app";
++import { setUsbDashboardUnreachable } from "@ledgerhq/live-common/hw/usbDashboardAccess";
+ import { appVersion } from "LLM/utils/appVersion";
+ import { Platform } from "react-native";
+ import { setSecp256k1Instance } from "@ledgerhq/live-common/families/bitcoin/logic";
+@@ -69,3 +70,6 @@ setSecp256k1Instance(secp256k1);
+ const BIG_NUMBER_DECIMAL_PLACES = 40;
+ 
+ BigNumber.set({ DECIMAL_PLACES: BIG_NUMBER_DECIMAL_PLACES });
++
++// iOS reaches USB Ledgers as smart-card (CCID) readers, where only the open app is reachable.
++if (Platform.OS === "ios") setUsbDashboardUnreachable(true);
+diff --git a/apps/ledger-live-mobile/src/locales/en/common.json b/apps/ledger-live-mobile/src/locales/en/common.json
+index 17619bbf34a1d5484c557340d7b6690afd751e02..aa3c5e60b198012a041ed4cbd42e4925aef738a6 100644
+--- a/apps/ledger-live-mobile/src/locales/en/common.json
++++ b/apps/ledger-live-mobile/src/locales/en/common.json
+@@ -714,6 +714,14 @@
+     "DeviceNameInvalid": {
+       "title": "Please name the device without '{{invalidCharacters}}'."
+     },
++    "UsbOpenAppRequired": {
++      "title": "Open {{appName}} on your Ledger",
++      "description": "Over USB on iPhone, Ledger Wallet can only reach the app that's open on your Ledger. Open {{appName}} on it, then try again."
++    },
++    "UsbDashboardUnavailable": {
++      "title": "Not available over USB on iPhone",
++      "description": "This needs your Ledger's dashboard, which an iPhone can't reach over USB. Use Ledger Wallet on a computer or Android phone for app installs, Genuine Check and firmware updates."
++    },
+     "DeviceOnDashboardExpected": {
+       "title": "Device not on Dashboard",
+       "description": "Please return to the Dashboard on your device."
+@@ -7812,6 +7820,7 @@
+       "showAllCTA": "Show all {{count}} Ledgers",
+       "showLessCTA": "Show less",
+       "otgBanner": "To use Ledger Nano S or Ledger Nano S Plus, connect with the USB cable.",
++      "usbBannerIos": "To use Ledger Nano S Plus, connect it with a USB-C cable and open the Ethereum app on it.",
+       "connectExistingLedger": "Connect an existing Ledger",
+       "connectExistingLedgerDescription": "If your Ledger is already set up",
+       "setUpNewLedger": "Set up a new Ledger",
+diff --git a/apps/ledger-live-mobile/src/mvvm/components/DeviceConnection/DiscoveryErrorState.tsx b/apps/ledger-live-mobile/src/mvvm/components/DeviceConnection/DiscoveryErrorState.tsx
+index cce0b110c0a02aede844b50aedbcf209e839d895..6df6780d54b50df1085be5fbd322ed1bd37441a1 100644
+--- a/apps/ledger-live-mobile/src/mvvm/components/DeviceConnection/DiscoveryErrorState.tsx
++++ b/apps/ledger-live-mobile/src/mvvm/components/DeviceConnection/DiscoveryErrorState.tsx
+@@ -26,7 +26,10 @@ type DiscoveryErrorViewState = {
+ 
+ type DiscoveryErrorType = DiscoveryError["type"];
+ 
+-type DiscoveryErrorViewStates = Record<DiscoveryErrorType, DiscoveryErrorViewState>;
++type DiscoveryErrorViewStates = Record<
++  DiscoveryErrorType,
++  DiscoveryErrorViewState
++>;
+ 
+ const discoveryErrorTranslationBaseKey =
+   "deviceIntentExecutor.connectDevice.states.discoveryError.errors";
+@@ -80,12 +83,9 @@ export function DiscoveryErrorState({
+       primaryCta: retryCta(
+         `${discoveryErrorTranslationBaseKey}.bluetoothPermissionUnauthorizedManualSettings.cta.platform.${platform}.retry`,
+       ),
+-      secondaryCta:
+-        platform === "android"
+-          ? ignoreCta(
+-              `${discoveryErrorTranslationBaseKey}.bluetoothPermissionUnauthorizedManualSettings.cta.platform.android.ignore`,
+-            )
+-          : undefined,
++      secondaryCta: ignoreCta(
++        `${discoveryErrorTranslationBaseKey}.bluetoothPermissionUnauthorizedManualSettings.cta.platform.android.ignore`,
++      ),
+     },
+     [DiscoveryErrorTypes.BluetoothDisabledPromptable]: {
+       preset: "info",
+@@ -105,23 +105,17 @@ export function DiscoveryErrorState({
+       primaryCta: retryCta(
+         `${discoveryErrorTranslationBaseKey}.bluetoothDisabledManualAction.cta.platform.${platform}.retry`,
+       ),
+-      secondaryCta:
+-        platform === "android"
+-          ? ignoreCta(
+-              `${discoveryErrorTranslationBaseKey}.bluetoothDisabledManualAction.cta.platform.android.ignore`,
+-            )
+-          : undefined,
++      secondaryCta: ignoreCta(
++        `${discoveryErrorTranslationBaseKey}.bluetoothDisabledManualAction.cta.platform.android.ignore`,
++      ),
+     },
+     [DiscoveryErrorTypes.BluetoothUnsupported]: {
+       preset: "error",
+       title: `${discoveryErrorTranslationBaseKey}.bluetoothUnsupported.title`,
+       description: `${discoveryErrorTranslationBaseKey}.bluetoothUnsupported.description.platform.${platform}`,
+-      primaryCta:
+-        platform === "android"
+-          ? ignoreCta(
+-              `${discoveryErrorTranslationBaseKey}.bluetoothUnsupported.cta.platform.android.ignore`,
+-            )
+-          : undefined,
++      primaryCta: ignoreCta(
++        `${discoveryErrorTranslationBaseKey}.bluetoothUnsupported.cta.platform.android.ignore`,
++      ),
+     },
+     [DiscoveryErrorTypes.LocationPermissionDeniedPromptable]: {
+       preset: "info",
+@@ -182,7 +176,9 @@ export function DiscoveryErrorState({
+       preset: "error",
+       title: `${discoveryErrorTranslationBaseKey}.unknown.title`,
+       description: `${discoveryErrorTranslationBaseKey}.unknown.description`,
+-      primaryCta: retryCta(`${discoveryErrorTranslationBaseKey}.unknown.cta.retry`),
++      primaryCta: retryCta(
++        `${discoveryErrorTranslationBaseKey}.unknown.cta.retry`,
++      ),
+     },
+     [DiscoveryErrorTypes.BluetoothStateUnknownCheckOnly]: {
+       preset: "error",
+@@ -191,12 +187,9 @@ export function DiscoveryErrorState({
+       primaryCta: retryCta(
+         `${discoveryErrorTranslationBaseKey}.bluetoothStateUnknownCheckOnly.cta.retry`,
+       ),
+-      secondaryCta:
+-        platform === "android"
+-          ? ignoreCta(
+-              `${discoveryErrorTranslationBaseKey}.bluetoothStateUnknownCheckOnly.cta.ignore`,
+-            )
+-          : undefined,
++      secondaryCta: ignoreCta(
++        `${discoveryErrorTranslationBaseKey}.bluetoothStateUnknownCheckOnly.cta.ignore`,
++      ),
+     },
+   };
+ 
+@@ -207,7 +200,9 @@ export function DiscoveryErrorState({
+       preset={errorState.preset}
+       size="hug"
+       title={t(errorState.title)}
+-      description={errorState.description ? t(errorState.description) : undefined}
++      description={
++        errorState.description ? t(errorState.description) : undefined
++      }
+       primaryCta={errorState.primaryCta}
+       secondaryCta={errorState.secondaryCta}
+     />
+diff --git a/apps/ledger-live-mobile/src/screens/Onboarding/steps/deviceSelection.tsx b/apps/ledger-live-mobile/src/screens/Onboarding/steps/deviceSelection.tsx
+index 26c346b37768471244f155d8f2ceffa24afa04f3..23bc69a79f7cb730cb02079f649b14df24ad323c 100644
+--- a/apps/ledger-live-mobile/src/screens/Onboarding/steps/deviceSelection.tsx
++++ b/apps/ledger-live-mobile/src/screens/Onboarding/steps/deviceSelection.tsx
+@@ -58,7 +58,9 @@ export const devices = {
+   },
+ };
+ 
+-const NOT_SUPPORTED_DEVICES_IOS = [DeviceModelId.nanoS, DeviceModelId.nanoSP];
++// Nano S Plus connects on iOS over USB-C as a smart-card (CCID) reader, through
++// @ledgerhq/device-transport-kit-react-native-hid. Nano S is left out: untested over CCID.
++const NOT_SUPPORTED_DEVICES_IOS = [DeviceModelId.nanoS];
+ 
+ function OnboardingStepDeviceSelection() {
+   const navigation = useNavigation<NavigationProp>();
+diff --git a/apps/ledger-live-mobile/src/screens/Onboarding/steps/setupDevice/scenes/ConnectDevice.tsx b/apps/ledger-live-mobile/src/screens/Onboarding/steps/setupDevice/scenes/ConnectDevice.tsx
+index 52ab7503b1c0d3a1340df7118aa467b04d18a534..88fe5f894066d69d34d5bc73f1719bd026b1c2ea 100644
+--- a/apps/ledger-live-mobile/src/screens/Onboarding/steps/setupDevice/scenes/ConnectDevice.tsx
++++ b/apps/ledger-live-mobile/src/screens/Onboarding/steps/setupDevice/scenes/ConnectDevice.tsx
+@@ -1,4 +1,5 @@
+ import React, { useCallback, useState } from "react";
++import { Platform } from "react-native";
+ import { useDispatch } from "~/context/hooks";
+ import { trace } from "@ledgerhq/logs";
+ import { Flex } from "@ledgerhq/native-ui";
+@@ -42,9 +43,17 @@ const ConnectDevice = ({ onSuccess, keepReadOnlyMode = false }: Props) => {
+       dispatch(setLastConnectedDevice(device));
+       leaveReadOnlyMode();
+       dispatch(setHasOrderedNano(false));
++      // iOS USB goes through the smart-card (CCID) interface of the app open on the device;
++      // the dashboard has none, so the manager action (device info, app list) can't run.
++      // The device answered over USB with an app open, which is all onboarding needs here.
++      if (isUsbDevice && Platform.OS === "ios") {
++        dispatch(setHasInstalledAnyApp(true));
++        onSuccess(device);
++        return;
++      }
+       setDevice(device);
+     },
+-    [dispatch, leaveReadOnlyMode],
++    [dispatch, leaveReadOnlyMode, onSuccess],
+   );
+ 
+   const onResult = useCallback(
+diff --git a/libs/ledger-live-common/src/errors.ts b/libs/ledger-live-common/src/errors.ts
+index e77cc8fbd78397b17672e2cb176942d5dc4761d8..74ef3d3d83cbc89e814dfa5c175dbde3da031ac6 100644
+--- a/libs/ledger-live-common/src/errors.ts
++++ b/libs/ledger-live-common/src/errors.ts
+@@ -1125,3 +1125,21 @@ export class PlatformAPIPermissionDenied extends Error {
+     super(`Permission denied for method ${method}`);
+   }
+ }
++
++/** iOS over USB: the requested app must already be open on the device (only it is reachable). */
++export class UsbOpenAppRequired extends Error {
++  override name = "UsbOpenAppRequired";
++  appName: string;
++  constructor(appName: string) {
++    super("UsbOpenAppRequired");
++    this.appName = appName;
++  }
++}
++
++/** iOS over USB: the action needs the device dashboard, which isn't reachable over USB. */
++export class UsbDashboardUnavailable extends Error {
++  override name = "UsbDashboardUnavailable";
++  constructor(message?: string) {
++    super(message || "UsbDashboardUnavailable");
++  }
++}
+diff --git a/libs/ledger-live-common/src/hw/connectApp.ts b/libs/ledger-live-common/src/hw/connectApp.ts
+index 2111c77289d7138619df5599f38969df62fd0c03..6a677c28fb7558fd3410c3cc70933e72de4139ec 100644
+--- a/libs/ledger-live-common/src/hw/connectApp.ts
++++ b/libs/ledger-live-common/src/hw/connectApp.ts
+@@ -1,4 +1,5 @@
+-import { Observable, throwError } from "rxjs";
++import { Observable, from, throwError } from "rxjs";
++import { switchMap } from "rxjs/operators";
+ import { DeviceInfo, FirmwareUpdateContext } from "@ledgerhq/types-live";
+ import type { AppOp, SkippedAppOp } from "../apps/types";
+ import { getCryptoCurrencyById } from "@domain/entity-currency-crypto";
+@@ -7,13 +8,18 @@ import getAddress from "./getAddress";
+ import { getMinVersion, getDeprecationConfig } from "../apps";
+ import { buildApplicationDependency } from "../device/buildApplicationDependency";
+ import { LockedDeviceEvent } from "./actions/types";
+-import type { ApplicationDependency } from "@ledgerhq/device-management-kit";
++import {
++  type ApplicationDependency,
++  GetAppAndVersionCommand,
++  isSuccessCommandResult,
++} from "@ledgerhq/device-management-kit";
+ import { ConnectAppDeviceAction } from "@ledgerhq/live-dmk-shared";
+ import { ConnectAppEventMapper } from "./connectAppEventMapper";
+ import { DeviceId } from "@domain/entity-client-identity";
+ import { DeviceModelId as LLDeviceModelId } from "@ledgerhq/types-devices";
+ import { isDmkTransport } from "./dmkUtils";
+-import { DmkTransportRequired } from "../errors";
++import { DmkTransportRequired, UsbOpenAppRequired } from "../errors";
++import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
+ /**
+  * Represents the deprecation status of a device.
+  *
+@@ -209,11 +215,39 @@ export default function connectAppFactory({
+           deprecationConfig: getDeprecationConfig(appName, dependencies),
+         },
+       });
+-      const observable = dmk.executeDeviceAction({
+-        sessionId,
+-        deviceAction,
+-      });
+-      return new ConnectAppEventMapper(dmk, sessionId, appName, observable).map();
++      const run = (action: ConnectAppDeviceAction) =>
++        new ConnectAppEventMapper(
++          dmk,
++          sessionId,
++          appName,
++          dmk.executeDeviceAction({ sessionId, deviceAction: action }),
++        ).map();
++
++      // iOS over USB: only the open app is reachable, so the dashboard steps (open app,
++      // check or install dependencies, firmware) can't run. Use the app if it's the one
++      // requested; otherwise ask the user to open it.
++      if (isUsbSessionWithoutDashboard(transport)) {
++        return from(dmk.sendCommand({ sessionId, command: new GetAppAndVersionCommand() })).pipe(
++          switchMap(result => {
++            const currentApp = isSuccessCommandResult(result) ? result.data.name : undefined;
++            if (currentApp !== appName) {
++              return throwError(() => new UsbOpenAppRequired(appName));
++            }
++            return run(
++              new ConnectAppDeviceAction({
++                input: {
++                  ...deviceAction.input,
++                  dependencies: [],
++                  requireLatestFirmware: false,
++                  allowMissingApplication: true,
++                },
++              }),
++            );
++          }),
++        );
++      }
++
++      return run(deviceAction);
+     });
+   };
+ }
+diff --git a/libs/ledger-live-common/src/hw/connectManager.ts b/libs/ledger-live-common/src/hw/connectManager.ts
+index 1323cd55650c869d5af40025cfd6ebca31dd1c2a..13f3a2a497e2772d08d95c010015f7da465160a8 100644
+--- a/libs/ledger-live-common/src/hw/connectManager.ts
++++ b/libs/ledger-live-common/src/hw/connectManager.ts
+@@ -19,6 +19,8 @@ import { ManagerRequest } from "./actions/manager";
+ import { PrepareConnectManagerEventMapper } from "./connectManagerEventMapper";
+ import { extractOnboardingState, OnboardingStep } from "./extractOnboardingState";
+ import { isDmkTransport } from "./dmkUtils";
++import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
++import { UsbDashboardUnavailable } from "../errors";
+ 
+ export type Input = {
+   deviceId: string;
+@@ -145,6 +147,9 @@ export default function connectManagerFactory() {
+       if (!isDmkTransport(transport)) {
+         return throwError(() => new DmkTransportRequired());
+       }
++      if (isUsbSessionWithoutDashboard(transport)) {
++        return throwError(() => new UsbDashboardUnavailable());
++      }
+       const { dmk, sessionId } = transport;
+       const deviceAction = new PrepareConnectManagerDeviceAction({
+         input: {
+diff --git a/libs/ledger-live-common/src/hw/getDeviceInfo.ts b/libs/ledger-live-common/src/hw/getDeviceInfo.ts
+index 12d1d7f2742727d07cce73a3f0168971586fd938..a59efa9b69752e3028be41af7cc1e1b96d69d890 100644
+--- a/libs/ledger-live-common/src/hw/getDeviceInfo.ts
++++ b/libs/ledger-live-common/src/hw/getDeviceInfo.ts
+@@ -1,6 +1,7 @@
+ /* eslint-disable no-bitwise */
+ import { StatusCodes } from "@ledgerhq/hw-transport/errors";
+-import { DeviceOnDashboardExpected, DeviceNotOnboarded } from "../errors";
++import { DeviceOnDashboardExpected, DeviceNotOnboarded, UsbDashboardUnavailable } from "../errors";
++import { isUsbSessionWithoutDashboard } from "./usbDashboardAccess";
+ import { LocalTracer, log } from "@ledgerhq/logs";
+ import Transport from "@ledgerhq/hw-transport";
+ import { getVersion } from "../device/use-cases/getVersionUseCase";
+@@ -20,6 +21,10 @@ export default async function (transport: Transport): Promise<DeviceInfo> {
+   });
+   tracer.trace("Starting get device info");
+ 
++  if (isUsbSessionWithoutDashboard(transport)) {
++    throw new UsbDashboardUnavailable();
++  }
++
+   const probablyOnDashboard = await getAppAndVersion(transport)
+     .then(({ name }) => isDashboardName(name))
+     .catch(e => {
+diff --git a/libs/ledger-live-common/src/hw/usbDashboardAccess.ts b/libs/ledger-live-common/src/hw/usbDashboardAccess.ts
+new file mode 100644
+index 0000000000000000000000000000000000000000..89cd41b1fd8d02dddd3a396fcf0eb8dea2afae4b
+--- /dev/null
++++ b/libs/ledger-live-common/src/hw/usbDashboardAccess.ts
+@@ -0,0 +1,26 @@
++import type Transport from "@ledgerhq/hw-transport";
++import { isDmkTransport } from "./dmkUtils";
++
++/**
++ * On iOS, USB Ledgers are reached as smart-card (CCID) readers. Only the app open on the
++ * device exposes that interface; the dashboard doesn't. So over USB the host can't list,
++ * install or open apps, read device info, run the genuine check or update firmware.
++ * The iOS app turns this on at startup.
++ */
++let usbDashboardUnreachable = false;
++
++export const setUsbDashboardUnreachable = (value: boolean): void => {
++  usbDashboardUnreachable = value;
++};
++
++export const isUsbDashboardUnreachable = (): boolean => usbDashboardUnreachable;
++
++/** True for a USB session that can't reach the dashboard (iOS over CCID). Bluetooth is unaffected. */
++export const isUsbSessionWithoutDashboard = (transport: Transport): boolean => {
++  if (!usbDashboardUnreachable || !isDmkTransport(transport)) return false;
++  try {
++    return transport.dmk.getConnectedDevice({ sessionId: transport.sessionId }).type === "USB";
++  } catch {
++    return false;
++  }
++};
+diff --git a/libs/live-dmk-mobile/src/connectNewDevice/buildDiscoverySources.ts b/libs/live-dmk-mobile/src/connectNewDevice/buildDiscoverySources.ts
+index 3874d4a7ca8ee11bf9602a73455d0cf702b5937c..e7ff460958c31afb2cf702c0c73130de1a35222e 100644
+--- a/libs/live-dmk-mobile/src/connectNewDevice/buildDiscoverySources.ts
++++ b/libs/live-dmk-mobile/src/connectNewDevice/buildDiscoverySources.ts
+@@ -17,7 +17,10 @@ export const buildDiscoverySources = (
+     ? [new MockServerDeviceDiscoverySource(dmk)]
+     : [
+         new RnBleDeviceDiscoverySource(dmk),
+-        ...(platformOS === "android" ? [new RnHidDeviceDiscoverySource(dmk)] : []),
++        // iOS: USB-C Ledgers whose open app exposes a smart-card (CCID) interface.
++        ...(platformOS === "android" || platformOS === "ios"
++          ? [new RnHidDeviceDiscoverySource(dmk)]
++          : []),
+         new SpeculosDeviceDiscoverySource(dmk),
+       ];
+ 
+diff --git a/patches/@ledgerhq__device-transport-kit-react-native-hid@1.1.0.patch b/patches/@ledgerhq__device-transport-kit-react-native-hid@1.1.0.patch
+new file mode 100644
+index 0000000000000000000000000000000000000000..ed958db732d9ca9dba44f007e5504bd9a997e5d1
+--- /dev/null
++++ b/patches/@ledgerhq__device-transport-kit-react-native-hid@1.1.0.patch
+@@ -0,0 +1,505 @@
++diff --git a/device-transport-kit-react-native-hid.podspec b/device-transport-kit-react-native-hid.podspec
++new file mode 100644
++index 0000000..46a50e5
++--- /dev/null
+++++ b/device-transport-kit-react-native-hid.podspec
++@@ -0,0 +1,19 @@
+++require "json"
+++
+++package = JSON.parse(File.read(File.join(__dir__, "package.json")))
+++
+++Pod::Spec.new do |s|
+++  s.name         = "device-transport-kit-react-native-hid"
+++  s.version      = package["version"]
+++  s.summary      = "USB transport for the Ledger Device Management Kit (CCID via CryptoTokenKit on iOS)"
+++  s.homepage     = "https://github.com/LedgerHQ/device-sdk-ts"
+++  s.license      = package["license"]
+++  s.authors      = "Ledger"
+++  s.platforms    = { :ios => min_ios_version_supported }
+++  s.source       = { :git => "https://github.com/LedgerHQ/device-sdk-ts.git", :tag => "#{s.version}" }
+++  s.source_files = "ios/**/*.{h,m,mm,swift}"
+++  s.frameworks   = "CryptoTokenKit"
+++  s.swift_version = "5.0"
+++
+++  install_modules_dependencies(s)
+++end
++diff --git a/ios/LDMKTransportHIDModule.m b/ios/LDMKTransportHIDModule.m
++new file mode 100644
++index 0000000..2ac2a78
++--- /dev/null
+++++ b/ios/LDMKTransportHIDModule.m
++@@ -0,0 +1,21 @@
+++#import <React/RCTBridgeModule.h>
+++#import <React/RCTEventEmitter.h>
+++
+++@interface RCT_EXTERN_MODULE(LDMKTransportHIDModule, RCTEventEmitter)
+++
+++RCT_EXTERN_METHOD(startScan:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+++RCT_EXTERN_METHOD(stopScan:(RCTPromiseResolveBlock)resolve reject:(RCTPromiseRejectBlock)reject)
+++RCT_EXTERN_METHOD(connectDevice:(NSString *)uid
+++                  resolve:(RCTPromiseResolveBlock)resolve
+++                  reject:(RCTPromiseRejectBlock)reject)
+++RCT_EXTERN_METHOD(disconnectDevice:(NSString *)sessionId
+++                  resolve:(RCTPromiseResolveBlock)resolve
+++                  reject:(RCTPromiseRejectBlock)reject)
+++RCT_EXTERN_METHOD(sendApdu:(NSString *)sessionId
+++                  apdu:(NSString *)apdu
+++                  triggersDisconnection:(BOOL)triggersDisconnection
+++                  abortTimeout:(nonnull NSNumber *)abortTimeout
+++                  resolve:(RCTPromiseResolveBlock)resolve
+++                  reject:(RCTPromiseRejectBlock)reject)
+++
+++@end
++diff --git a/ios/LDMKTransportHIDModule.swift b/ios/LDMKTransportHIDModule.swift
++new file mode 100644
++index 0000000..ad6754b
++--- /dev/null
+++++ b/ios/LDMKTransportHIDModule.swift
++@@ -0,0 +1,418 @@
+++// iOS side of LDMKTransportHIDModule: USB Ledgers over CCID, through CryptoTokenKit.
+++//
+++// iOS has no HID access for apps, but it does expose USB smart-card readers (CCID) through
+++// CryptoTokenKit. A Ledger app built with `ENABLE_USB_CCID = 1` shows up as a reader named
+++// e.g. "Ledger Nano S+", and the reader carries whole APDUs, so there is no HID framing here.
+++// The JS bridge contract (methods, events, result shapes) is the same as the Android module's.
+++//
+++// Notes:
+++// - Only Ledger apps with CCID enabled are visible. The dashboard has no CCID interface, so a
+++//   device appears once such an app is open and disappears when it is closed.
+++// - CryptoTokenKit doesn't expose USB VID/PID, so the model comes from the reader name.
+++
+++import CryptoTokenKit
+++import Foundation
+++import React
+++
+++@objc(LDMKTransportHIDModule)
+++final class LDMKTransportHIDModule: RCTEventEmitter {
+++  private static let discoveredDevicesEvent = "DiscoveredDevices"
+++  private static let deviceDisconnectedEvent = "DeviceDisconnected"
+++  private static let transportLogEvent = "TransportLog"
+++  private static let tag = "TransportHidModule"
+++  /// Same as the Android module: how long a session survives its card going away.
+++  private static let reconnectionTimeout: TimeInterval = 5
+++
+++  private let queue = DispatchQueue(label: "com.ledger.devicesdk.transporthid")
+++  private var hasListeners = false
+++  private var activeScanCount = 0
+++  private var namesObservation: NSKeyValueObservation?
+++  private var readers: [String: Reader] = [:]
+++  private var sessions: [String: Session] = [:]
+++  private var lastEmittedReaders: [String]?
+++
+++  override var methodQueue: DispatchQueue! { queue }
+++  override static func requiresMainQueueSetup() -> Bool { false }
+++
+++  override func supportedEvents() -> [String]! {
+++    [Self.discoveredDevicesEvent, Self.deviceDisconnectedEvent, Self.transportLogEvent]
+++  }
+++
+++  override func startObserving() { queue.async { self.hasListeners = true } }
+++  override func stopObserving() { queue.async { self.hasListeners = false } }
+++
+++  override func invalidate() {
+++    queue.async {
+++      for session in Array(self.sessions.values) { self.terminate(session, notify: false) }
+++      self.namesObservation?.invalidate()
+++      self.namesObservation = nil
+++      self.readers.values.forEach { $0.stateObservation?.invalidate() }
+++      self.readers.removeAll()
+++    }
+++    super.invalidate()
+++  }
+++
+++  // MARK: - Bridge methods (all run on `queue`)
+++
+++  @objc(startScan:reject:)
+++  func startScan(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+++    log("debug", "[startScan] called")
+++    activeScanCount += 1
+++    if activeScanCount > 1 {
+++      log("debug", "[startScan] already scanning")
+++      resolve(nil)
+++      return
+++    }
+++    startTrackingReaders()
+++    lastEmittedReaders = nil
+++    emitDiscoveredDevices()
+++    resolve(nil)
+++  }
+++
+++  @objc(stopScan:reject:)
+++  func stopScan(_ resolve: @escaping RCTPromiseResolveBlock, reject: @escaping RCTPromiseRejectBlock) {
+++    log("debug", "[stopScan] called, activeScanCount=\(activeScanCount)")
+++    // Reader tracking keeps running: open sessions need it to notice disconnections.
+++    activeScanCount = max(0, activeScanCount - 1)
+++    resolve(nil)
+++  }
+++
+++  @objc(connectDevice:resolve:reject:)
+++  func connectDevice(
+++    _ uid: String,
+++    resolve: @escaping RCTPromiseResolveBlock,
+++    reject: @escaping RCTPromiseRejectBlock
+++  ) {
+++    startTrackingReaders()
+++    guard let reader = readers[uid], let slot = reader.slot, slot.state == .validCard,
+++          let model = Self.model(forReaderName: uid) else {
+++      log("error", "[connectDevice] no Ledger app with CCID open on \(uid)")
+++      resolve(["success": false, "error": "DeviceNotFound"])
+++      return
+++    }
+++    openCard(on: slot) { card in
+++      guard let card else {
+++        self.log("error", "[connectDevice] session refused by \(uid)")
+++        resolve(["success": false, "error": "UnknownError: the Ledger refused the session"])
+++        return
+++      }
+++      let session = Session(id: UUID().uuidString, readerName: uid, card: card)
+++      self.sessions[session.id] = session
+++      self.log("info", "[connectDevice] connected to \(uid), session \(session.id)")
+++      resolve([
+++        "success": true,
+++        "sessionId": session.id,
+++        "ledgerDevice": ["name": model.name, "usbProductIdMask": model.usbProductIdMask],
+++        "deviceName": uid,
+++      ])
+++    }
+++  }
+++
+++  @objc(disconnectDevice:resolve:reject:)
+++  func disconnectDevice(
+++    _ sessionId: String,
+++    resolve: @escaping RCTPromiseResolveBlock,
+++    reject: @escaping RCTPromiseRejectBlock
+++  ) {
+++    if let session = sessions[sessionId] { terminate(session, notify: false) }
+++    resolve(nil)
+++  }
+++
+++  @objc(sendApdu:apdu:triggersDisconnection:abortTimeout:resolve:reject:)
+++  func sendApdu(
+++    _ sessionId: String,
+++    apdu apduBase64: String,
+++    triggersDisconnection: Bool,
+++    abortTimeout: NSNumber,
+++    resolve: @escaping RCTPromiseResolveBlock,
+++    reject: @escaping RCTPromiseRejectBlock
+++  ) {
+++    guard let session = sessions[sessionId] else {
+++      resolve(Self.failure("DeviceNotFound"))
+++      return
+++    }
+++    guard let apdu = Data(base64Encoded: apduBase64), apdu.count >= 4 else {
+++      resolve(Self.failure("ApduNotWellFormatted"))
+++      return
+++    }
+++    let request = Request(
+++      apdu: apdu,
+++      triggersDisconnection: triggersDisconnection,
+++      abortTimeoutMs: abortTimeout.doubleValue,
+++      resolve: resolve
+++    )
+++    if session.inFlight != nil || session.queued != nil {
+++      resolve(Self.failure("DeviceBusy"))
+++    } else if session.card == nil {
+++      // Waiting for the reader to come back: send once it does, like the Android module.
+++      session.queued = request
+++    } else {
+++      transmit(request, on: session)
+++    }
+++  }
+++
+++  // MARK: - Readers
+++
+++  private final class Reader {
+++    let name: String
+++    var slot: TKSmartCardSlot?
+++    var stateObservation: NSKeyValueObservation?
+++    init(name: String) { self.name = name }
+++  }
+++
+++  private func startTrackingReaders() {
+++    guard namesObservation == nil else { return }
+++    guard let manager = TKSmartCardSlotManager.default else {
+++      log("error", "TKSmartCardSlotManager.default is nil: smart-card access isn't available")
+++      return
+++    }
+++    namesObservation = manager.observe(\.slotNames, options: [.initial, .new]) { [weak self] manager, _ in
+++      let names = manager.slotNames
+++      self?.queue.async { self?.readerNamesChanged(names, manager: manager) }
+++    }
+++  }
+++
+++  private func readerNamesChanged(_ names: [String], manager: TKSmartCardSlotManager) {
+++    let ledgerNames = Set(names.filter { $0.hasPrefix("Ledger") })
+++    for name in readers.keys where !ledgerNames.contains(name) {
+++      log("info", "reader removed: \(name)")
+++      readers.removeValue(forKey: name)?.stateObservation?.invalidate()
+++      cardWentAway(readerName: name)
+++    }
+++    for name in ledgerNames where readers[name] == nil {
+++      log("info", "reader added: \(name)")
+++      let reader = Reader(name: name)
+++      readers[name] = reader
+++      manager.getSlot(withName: name) { [weak self] slot in
+++        self?.queue.async {
+++          guard let self, self.readers[name] === reader, let slot else { return }
+++          reader.slot = slot
+++          reader.stateObservation = slot.observe(\.state, options: [.initial, .new]) { [weak self] slot, _ in
+++            let state = slot.state
+++            self?.queue.async { self?.readerStateChanged(name, state: state) }
+++          }
+++        }
+++      }
+++    }
+++    emitDiscoveredDevices()
+++  }
+++
+++  private func readerStateChanged(_ name: String, state: TKSmartCardSlot.State) {
+++    log("debug", "reader \(name) state \(state.rawValue)")
+++    if state == .validCard {
+++      cardCameBack(readerName: name)
+++    } else if state != .probing {
+++      cardWentAway(readerName: name)
+++    }
+++    emitDiscoveredDevices()
+++  }
+++
+++  /// A reader counts as a device only while a CCID-enabled Ledger app is open on it.
+++  private func emitDiscoveredDevices() {
+++    guard activeScanCount > 0 else { return }
+++    let names = readers.values
+++      .filter { $0.slot?.state == .validCard && Self.model(forReaderName: $0.name) != nil }
+++      .map(\.name)
+++      .sorted()
+++    guard names != lastEmittedReaders else { return }
+++    lastEmittedReaders = names
+++    let devices: [[String: Any]] = names.compactMap { name in
+++      guard let model = Self.model(forReaderName: name) else { return nil }
+++      return [
+++        "uid": name,
+++        "name": name,
+++        "ledgerDevice": ["name": model.name, "usbProductIdMask": model.usbProductIdMask],
+++      ]
+++    }
+++    send(Self.discoveredDevicesEvent, devices)
+++  }
+++
+++  /// Reader names look like "Ledger Nano S+". USB product ID masks match the Android module's.
+++  static func model(forReaderName readerName: String) -> (name: String, usbProductIdMask: String)? {
+++    let name = readerName.lowercased()
+++    guard name.hasPrefix("ledger") else { return nil }
+++    if name.contains("nano s+") || name.contains("nano s plus") || name.contains("nano sp") {
+++      return ("Nano S Plus", "0x50")
+++    }
+++    if name.contains("nano x") { return ("Nano X", "0x40") }
+++    if name.contains("stax") { return ("Ledger Stax", "0x60") }
+++    if name.contains("flex") { return ("Ledger Flex", "0x70") }
+++    if name.contains("apex") { return ("Ledger Apex", "0x80") }
+++    if name.contains("nano s") { return ("Nano S", "0x10") }
+++    return nil
+++  }
+++
+++  // MARK: - Sessions
+++
+++  private struct Request {
+++    let apdu: Data
+++    let triggersDisconnection: Bool
+++    let abortTimeoutMs: Double
+++    let resolve: RCTPromiseResolveBlock
+++  }
+++
+++  private final class Session {
+++    let id: String
+++    let readerName: String
+++    /// nil while waiting for the reader to come back.
+++    var card: TKSmartCard?
+++    var inFlight: InFlight?
+++    var queued: Request?
+++    var reconnectionTimer: DispatchWorkItem?
+++    init(id: String, readerName: String, card: TKSmartCard) {
+++      self.id = id
+++      self.readerName = readerName
+++      self.card = card
+++    }
+++  }
+++
+++  /// A transmit the card hasn't answered yet. The promise can be answered earlier (abort
+++  /// timeout, disconnection); the card stays busy until it really replies.
+++  private final class InFlight {
+++    private var resolve: RCTPromiseResolveBlock?
+++    init(_ resolve: @escaping RCTPromiseResolveBlock) { self.resolve = resolve }
+++    func answer(_ result: [String: Any]) {
+++      resolve?(result)
+++      resolve = nil
+++    }
+++  }
+++
+++  private func openCard(on slot: TKSmartCardSlot, completion: @escaping (TKSmartCard?) -> Void) {
+++    guard let card = slot.makeSmartCard() else {
+++      completion(nil)
+++      return
+++    }
+++    card.beginSession { [weak self] ok, error in
+++      self?.queue.async {
+++        if let error { self?.log("error", "beginSession failed: \(error.localizedDescription)") }
+++        completion(ok ? card : nil)
+++      }
+++    }
+++  }
+++
+++  private func transmit(_ request: Request, on session: Session) {
+++    guard let card = session.card else { return }
+++    let inFlight = InFlight(request.resolve)
+++    session.inFlight = inFlight
+++    if request.abortTimeoutMs > 0 {
+++      queue.asyncAfter(deadline: .now() + request.abortTimeoutMs / 1000) {
+++        inFlight.answer(Self.failure("SendApduTimeout"))
+++      }
+++    }
+++    card.transmit(request.apdu) { [weak self] reply, error in
+++      self?.queue.async {
+++        guard let self else { return }
+++        if session.inFlight === inFlight { session.inFlight = nil }
+++        if let reply {
+++          if reply.isEmpty {
+++            inFlight.answer(Self.failure("EmptyResponse"))
+++            return
+++          }
+++          inFlight.answer(["success": true, "apdu": reply.base64EncodedString()])
+++          let ok = reply.count >= 2 && reply[reply.count - 2] == 0x90 && reply[reply.count - 1] == 0x00
+++          if request.triggersDisconnection && ok {
+++            // The Ledger is about to close this app (e.g. open/close app): expect the reader to
+++            // re-enumerate, and hold the next APDU until it does.
+++            self.startWaitingForReconnection(session)
+++          }
+++        } else {
+++          let message = error?.localizedDescription ?? "no reply"
+++          self.log("error", "transmit failed: \(message)")
+++          let gone = !card.isValid || self.readers[session.readerName]?.slot?.state != .validCard
+++          inFlight.answer(Self.failure(gone ? "DeviceDisconnected" : "NoResponse: \(message)"))
+++        }
+++        if session.inFlight == nil, session.card != nil, let next = session.queued {
+++          session.queued = nil
+++          self.transmit(next, on: session)
+++        }
+++      }
+++    }
+++  }
+++
+++  private func cardWentAway(readerName: String) {
+++    for session in sessions.values where session.readerName == readerName && session.card != nil {
+++      log("info", "session \(session.id): card went away")
+++      session.inFlight?.answer(Self.failure("DeviceDisconnected"))
+++      startWaitingForReconnection(session)
+++    }
+++  }
+++
+++  private func startWaitingForReconnection(_ session: Session) {
+++    session.card?.endSession()
+++    session.card = nil
+++    session.reconnectionTimer?.cancel()
+++    let timer = DispatchWorkItem { [weak self, weak session] in
+++      guard let self, let session, self.sessions[session.id] === session else { return }
+++      // A triggersDisconnection APDU may not have re-enumerated the reader after all.
+++      if let slot = self.readers[session.readerName]?.slot, slot.state == .validCard {
+++        self.reconnect(session, slot: slot, terminateOnFailure: true)
+++      } else {
+++        self.log("info", "session \(session.id): reader didn't come back")
+++        self.terminate(session, notify: true)
+++      }
+++    }
+++    session.reconnectionTimer = timer
+++    queue.asyncAfter(deadline: .now() + Self.reconnectionTimeout, execute: timer)
+++  }
+++
+++  private func cardCameBack(readerName: String) {
+++    guard let slot = readers[readerName]?.slot else { return }
+++    for session in sessions.values where session.readerName == readerName && session.card == nil {
+++      reconnect(session, slot: slot, terminateOnFailure: false)
+++    }
+++  }
+++
+++  private func reconnect(_ session: Session, slot: TKSmartCardSlot, terminateOnFailure: Bool) {
+++    openCard(on: slot) { [weak self] card in
+++      guard let self, self.sessions[session.id] === session, session.card == nil else {
+++        card?.endSession()
+++        return
+++      }
+++      guard let card else {
+++        if terminateOnFailure { self.terminate(session, notify: true) }
+++        return
+++      }
+++      self.log("info", "session \(session.id): reconnected")
+++      session.reconnectionTimer?.cancel()
+++      session.reconnectionTimer = nil
+++      session.card = card
+++      if session.inFlight == nil, let next = session.queued {
+++        session.queued = nil
+++        self.transmit(next, on: session)
+++      }
+++    }
+++  }
+++
+++  private func terminate(_ session: Session, notify: Bool) {
+++    guard sessions.removeValue(forKey: session.id) != nil else { return }
+++    session.reconnectionTimer?.cancel()
+++    session.inFlight?.answer(Self.failure("DeviceDisconnected"))
+++    session.queued?.resolve(Self.failure("DeviceDisconnected"))
+++    session.queued = nil
+++    session.card?.endSession()
+++    session.card = nil
+++    if notify { send(Self.deviceDisconnectedEvent, ["id": session.id]) }
+++  }
+++
+++  // MARK: - Events and logs
+++
+++  private static func failure(_ error: String) -> [String: Any] {
+++    ["success": false, "error": error]
+++  }
+++
+++  private func send(_ name: String, _ body: Any) {
+++    guard hasListeners else { return }
+++    sendEvent(withName: name, body: body)
+++  }
+++
+++  private func log(_ level: String, _ message: String) {
+++    NSLog("[LDMKTransportHIDModule] %@", message)
+++    send(Self.transportLogEvent, [
+++      "level": level,
+++      "tag": "[\(Self.tag)]",
+++      "message": message,
+++      "jsonPayload": [String: String](),
+++      "timestamp": String(Int64(Date().timeIntervalSince1970 * 1000)),
+++    ])
+++  }
+++}
++diff --git a/lib/cjs/api/RNHidTransportFactory.js b/lib/cjs/api/RNHidTransportFactory.js
++index 2dc33c0..f8e942d 100644
++--- a/lib/cjs/api/RNHidTransportFactory.js
+++++ b/lib/cjs/api/RNHidTransportFactory.js
++@@ -1,2 +1,2 @@
++-"use strict";var p=Object.defineProperty;var u=Object.getOwnPropertyDescriptor;var f=Object.getOwnPropertyNames;var l=Object.prototype.hasOwnProperty;var c=(o,r)=>{for(var t in r)p(o,t,{get:r[t],enumerable:!0})},v=(o,r,t,a)=>{if(r&&typeof r=="object"||typeof r=="function")for(let e of f(r))!l.call(o,e)&&e!==t&&p(o,e,{get:()=>r[e],enumerable:!(a=u(r,e))||a.enumerable});return o};var M=o=>v(p({},"__esModule",{value:!0}),o);var T={};c(T,{RNHidTransportFactory:()=>N});module.exports=M(T);var i=require("react-native"),n=require("./bridge/DefaultNativeModuleWrapper"),m=require("./bridge/StubNativeModuleWrapper"),d=require("./transport/RNHidTransport"),s=require("./bridge/NativeTransportModule");const N=({deviceModelDataSource:o,loggerServiceFactory:r})=>{const t=i.Platform.OS==="android",a=i.Platform.OS==="android"?new n.DefaultNativeModuleWrapper({nativeModule:s.NativeTransportModule,deviceModelDataSource:o}):new m.StubNativeModuleWrapper;return new d.RNHidTransport(t,a,r)};0&&(module.exports={RNHidTransportFactory});
+++"use strict";var p=Object.defineProperty;var u=Object.getOwnPropertyDescriptor;var f=Object.getOwnPropertyNames;var l=Object.prototype.hasOwnProperty;var c=(o,r)=>{for(var t in r)p(o,t,{get:r[t],enumerable:!0})},v=(o,r,t,a)=>{if(r&&typeof r=="object"||typeof r=="function")for(let e of f(r))!l.call(o,e)&&e!==t&&p(o,e,{get:()=>r[e],enumerable:!(a=u(r,e))||a.enumerable});return o};var M=o=>v(p({},"__esModule",{value:!0}),o);var T={};c(T,{RNHidTransportFactory:()=>N});module.exports=M(T);var i=require("react-native"),n=require("./bridge/DefaultNativeModuleWrapper"),m=require("./bridge/StubNativeModuleWrapper"),d=require("./transport/RNHidTransport"),s=require("./bridge/NativeTransportModule");const N=({deviceModelDataSource:o,loggerServiceFactory:r})=>{const t=i.Platform.OS==="android"||i.Platform.OS==="ios",a=t?new n.DefaultNativeModuleWrapper({nativeModule:s.NativeTransportModule,deviceModelDataSource:o}):new m.StubNativeModuleWrapper;return new d.RNHidTransport(t,a,r)};0&&(module.exports={RNHidTransportFactory});
++ //# sourceMappingURL=RNHidTransportFactory.js.map
++diff --git a/lib/esm/api/RNHidTransportFactory.js b/lib/esm/api/RNHidTransportFactory.js
++index f58f9be..e2cefdf 100644
++--- a/lib/esm/api/RNHidTransportFactory.js
+++++ b/lib/esm/api/RNHidTransportFactory.js
++@@ -1,2 +1,2 @@
++-import{Platform as r}from"react-native";import{DefaultNativeModuleWrapper as p}from"./bridge/DefaultNativeModuleWrapper";import{StubNativeModuleWrapper as i}from"./bridge/StubNativeModuleWrapper";import{RNHidTransport as n}from"./transport/RNHidTransport";import{NativeTransportModule as m}from"./bridge/NativeTransportModule";const c=({deviceModelDataSource:o,loggerServiceFactory:t})=>{const e=r.OS==="android",a=r.OS==="android"?new p({nativeModule:m,deviceModelDataSource:o}):new i;return new n(e,a,t)};export{c as RNHidTransportFactory};
+++import{Platform as o}from"react-native";import{DefaultNativeModuleWrapper as p}from"./bridge/DefaultNativeModuleWrapper";import{StubNativeModuleWrapper as i}from"./bridge/StubNativeModuleWrapper";import{RNHidTransport as n}from"./transport/RNHidTransport";import{NativeTransportModule as m}from"./bridge/NativeTransportModule";const c=({deviceModelDataSource:t,loggerServiceFactory:e})=>{const r=o.OS==="android"||o.OS==="ios",a=r?new p({nativeModule:m,deviceModelDataSource:t}):new i;return new n(r,a,e)};export{c as RNHidTransportFactory};
++ //# sourceMappingURL=RNHidTransportFactory.js.map
++diff --git a/package.json b/package.json
++index 7786a98..423da06 100644
++--- a/package.json
+++++ b/package.json
++@@ -28,6 +28,8 @@
++   },
++   "files": [
++     "./android",
+++    "./ios",
+++    "./device-transport-kit-react-native-hid.podspec",
++     "./lib",
++     "!android/build",
++     "!android/gradle",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 6c5798dab5ba8bcf4a76589479c0e2559337b8c7..bdd3601e4305e071f38fd5f02d4121814afc1874 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -889,6 +889,7 @@ patchedDependencies:
+   '@callstack/repack@5.4.6': 5bcd139af7a700adceafa21a872421ff6f25395f4868b8fe8395afe348e55d9c
+   '@changesets/get-github-info@0.6.0': e4ccd9dc35d4ccf42e8e83fdf0dcd00efc4170407493e6e0a3d15e2991e7d2b9
+   '@exodus/patch-broken-hermes-typed-arrays': 7deb6c5bd39ee007fca03da7609b2e0dee99dbb9962c3c8715edfd026da0a732
++  '@ledgerhq/device-transport-kit-react-native-hid@1.1.0': 0ae2945e87e219e3f6d178116236a6a1befd78206e13fd08fa7862b8f8105395
+   '@taquito/http-utils': 74970a17ec07ec4fa7e3a168cec614cd9350646589f9b3dbffee742b2b15d90e
+   '@testing-library/react-native@13.3.3': 4f93e75372e62b6dc0f0b2635b62a322b37a3727637bd94a38df1ed8648e2e76
+   '@ton/core': 9329da4fb3122df62d833d0c4d847d33a35a9457ee48997870bc044fc80b7324
+@@ -2676,7 +2677,7 @@ importers:
+         version: 1.20.1(@ledgerhq/context-module@2.12.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(bufferutil@4.1.0)(utf-8-validate@6.0.6)
+       '@ledgerhq/device-transport-kit-react-native-hid':
+         specifier: 'catalog:'
+-        version: 1.1.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)
++        version: 1.1.0(patch_hash=0ae2945e87e219e3f6d178116236a6a1befd78206e13fd08fa7862b8f8105395)(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)
+       '@ledgerhq/devices':
+         specifier: 8.19.1
+         version: 8.19.1
+@@ -27380,7 +27381,7 @@ importers:
+     devDependencies:
+       '@ledgerhq/device-transport-kit-react-native-hid':
+         specifier: 'catalog:'
+-        version: 1.1.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)
++        version: 1.1.0(patch_hash=0ae2945e87e219e3f6d178116236a6a1befd78206e13fd08fa7862b8f8105395)(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)
+       '@ledgerhq/test-quarantine':
+         specifier: workspace:*
+         version: link:../../support/test-quarantine
+@@ -55126,7 +55127,7 @@ snapshots:
+       rxjs: 7.8.2
+       uuid: 11.0.3
+ 
+-  '@ledgerhq/device-transport-kit-react-native-hid@1.1.0(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)':
++  '@ledgerhq/device-transport-kit-react-native-hid@1.1.0(patch_hash=0ae2945e87e219e3f6d178116236a6a1befd78206e13fd08fa7862b8f8105395)(@ledgerhq/device-management-kit@1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6))(react-native@0.86.3(patch_hash=5b8cb5bb5aee68d1c870a74aff8dac82599e0605af066d2279f485581115416c)(@babel/core@7.28.5)(@react-native-community/cli@20.2.0(@typescript/typescript6@6.0.2)(bufferutil@4.1.0)(utf-8-validate@6.0.6))(@react-native/jest-preset@0.86.3(@babel/core@7.28.5)(react@19.2.3))(@types/react@19.2.17)(bufferutil@4.1.0)(react@19.2.3)(utf-8-validate@6.0.6))(rxjs@7.8.2)':
+     dependencies:
+       '@ledgerhq/device-management-kit': 1.14.0(bufferutil@4.1.0)(rxjs@7.8.2)(utf-8-validate@6.0.6)
+       purify-ts: 2.1.0
+diff --git a/pnpm-workspace.yaml b/pnpm-workspace.yaml
+index 016f9dddbfd86a630afdac431ad5133170c17070..588b633e3a9559208d9d26f02e11b44447a3ad16 100644
+--- a/pnpm-workspace.yaml
++++ b/pnpm-workspace.yaml
+@@ -367,6 +367,7 @@ patchedDependencies:
+   "expo@57.0.31": "patches/expo@57.0.31.patch"
+   "expo-modules-core@57.0.24": "patches/expo-modules-core@57.0.24.patch"
+   "react-native-reanimated@4.5.3": "patches/react-native-reanimated@4.5.3.patch"
++  "@ledgerhq/device-transport-kit-react-native-hid@1.1.0": "patches/@ledgerhq__device-transport-kit-react-native-hid@1.1.0.patch"
+ 
+ allowBuilds:
+   "@apollo/protobufjs": true

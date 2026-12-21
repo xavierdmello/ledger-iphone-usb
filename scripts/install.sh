@@ -1,17 +1,17 @@
 #!/usr/bin/env bash
 # Installs the USB-enabled Ethereum app on a Ledger Nano S Plus.
 #
-#   curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/install.sh | bash
+#   curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/v1.0.1/scripts/install.sh -o install.sh
 #
 # What it does: downloads the prebuilt app from this repo's GitHub release, checks its SHA-256,
 # sets up Ledger's own loader (ledgerblue) in a private Python environment, and loads the app.
-# You approve every step on the Ledger. Your seed, accounts and other apps are not touched.
-# Built from Ledger's public Ethereum app with the small, reviewable patch in this folder.
+# You approve every step on the Ledger. Never enter your recovery phrase into this script.
+# Built from Ledger's public Ethereum app with the changes in patches/.
 
 set -euo pipefail
 
 VERSION="1.24.0"
-RELEASE="https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0"
+RELEASE="https://github.com/xavierdmello/ledger-iphone-usb/releases/download/v1.0.1"
 APDU_NAME="ethereum-usb-nanosp-$VERSION.apdu"
 ELF_NAME="ethereum-usb-nanosp-$VERSION.elf"
 APDU_SHA256="cfb620288877036d1dffe3a3bb273f7a985f2c314a6e7165a867e0ec7d4ce725"
@@ -29,6 +29,11 @@ sha256() {
     else sha256sum "$1" | cut -d' ' -f1; fi
 }
 
+case "${1:-}" in
+    ""|--download-only) ;;
+    *) die "Usage: bash install.sh [--download-only]" ;;
+esac
+
 OS="$(uname -s)"
 case "$OS" in
     Darwin|Linux) ;;
@@ -38,7 +43,7 @@ esac
 command -v python3 >/dev/null 2>&1 || die "python3 is needed. On a Mac, run: xcode-select --install"
 command -v curl >/dev/null 2>&1 || die "curl is needed."
 
-if pgrep -if "Ledger Live|Ledger Wallet" >/dev/null 2>&1; then
+if [ "${1:-}" != "--download-only" ] && pgrep -if "Ledger Live|Ledger Wallet" >/dev/null 2>&1; then
     die "Quit Ledger Wallet (Ledger Live) first: it keeps the Ledger busy."
 fi
 
@@ -51,6 +56,10 @@ curl -fL --progress-bar -o "$ELF_NAME" "$RELEASE/$ELF_NAME"
 [ "$(sha256 "$APDU_NAME")" = "$APDU_SHA256" ] || die "$APDU_NAME doesn't match its SHA-256. Not installing."
 [ "$(sha256 "$ELF_NAME")" = "$ELF_SHA256" ] || die "$ELF_NAME doesn't match its SHA-256. Not installing."
 echo "SHA-256 checked."
+if [ "${1:-}" = "--download-only" ]; then
+    echo "Verified files in $HOME_DIR"
+    exit 0
+fi
 
 say "2/3  Setting up Ledger's loader (ledgerblue)"
 if [ ! -x "$VENV/bin/python" ] || ! "$VENV/bin/python" -c "import ledgerblue" >/dev/null 2>&1; then

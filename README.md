@@ -1,66 +1,49 @@
-# Ledger on iPhone over USB
+# Ledger on iPhone over USB-C
 
-<!-- HERO IMAGE: iPhone + Nano S Plus connected by a USB-C cable -->
+Connect a Ledger Nano S Plus to a USB-C iPhone and use Ethereum in Ledger Wallet without Bluetooth.
 
-**Use your Ledger Nano S Plus on iPhone over USB-C**
+This unofficial project builds two apps that work together. **Ledger Wallet USB** runs on your iPhone. A modified **Ethereum app** runs on your Nano S Plus. You need both. The [four patches](patches/) and [build scripts](scripts/) in this repository show what changed from Ledger’s original software.
 
-<!-- DEMO VIDEO -->
+> [!WARNING]
+> This is experimental software with signing access. Use a spare device with no real funds. The modified Ethereum app replaces the official one and the Ledger will mark it as **not genuine**. Only install software you have reviewed and trust. Never share your recovery phrase.
 
 ## How to use
 
-You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable.
+You need a Nano S Plus, a USB-C iPhone, a USB-C data cable and a Mac or Linux computer for the initial setup.
 
-1. **Install the modified Ethereum app on your Ledger** from a Mac or Linux computer. Quit Ledger Wallet, plug in the Ledger, unlock it, then run:
-   ```bash
-   curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/install.sh | bash
+1. **Install the Ethereum app on the Nano S Plus.** Quit Ledger Wallet on your computer, connect the device, unlock it and leave it on the dashboard. Download the [installer](scripts/install.sh), read it, then run it and review the prompts on the device.
+
+   ```sh
+   curl -fL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/v1.0.1/scripts/install.sh -o install.sh
+   less install.sh
+   bash install.sh
    ```
 
-2. **Install Ledger Wallet USB on your iPhone** with [SideStore](https://sidestore.io). It's Ledger Wallet (Ledger Live) with USB support added, unofficial. In SideStore, go to **Sources → +**, paste this URL, then install it from the source:
-   ```
+2. **Install Ledger Wallet USB on iPhone.** In [SideStore](https://sidestore.io), open **Sources → +**, add the following URL and install **Ledger Wallet USB (unofficial)**. It appears as **Ledger USB** on the home screen.
+
+   ```text
    https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json
    ```
-3. **Plug the Ledger into your iPhone**, unlock it, and open the Ethereum app.
-4. **Open Ledger USB** (its name on your home screen) and connect your Ledger. Add your Ethereum accounts, then send, receive and use dApps as in Ledger Wallet, confirming each step on the Ledger.
 
-Over USB, My Ledger (app installs, Genuine Check, firmware updates) doesn't work yet. Use Ledger Wallet on a computer for those.
+3. **Connect the two devices.** Plug the Nano S Plus into the iPhone, unlock it and open Ethereum on the Ledger. Open Ledger USB on the iPhone, connect over USB and add an Ethereum account. Check transaction details on the Ledger before approving.
 
-## FAQ
+My Ledger features such as app installation, Genuine Check and firmware updates require a computer. To undo the device change, reinstall the official Ethereum app through Ledger Wallet on desktop. Updating it also removes USB support.
 
-### How do I use a Ledger Nano S Plus on iPhone?
+## How it works
 
-Follow [How to use](#how-to-use) above.
+The iPhone sees the Nano S Plus as a USB smart-card reader while Ethereum is open. The wallet uses Apple’s CryptoTokenKit to talk to it. The device requests extra time while you review a transaction.
 
-### Does Ledger Wallet (Ledger Live) work with a Nano S Plus on iPhone?
+| Change | Review the code |
+| --- | --- |
+| Enable the smart-card interface in Ethereum | [app-ethereum](patches/app-ethereum.patch) |
+| Keep the connection alive during approval | [ledger-secure-sdk](patches/ledger-secure-sdk.patch) |
+| Send commands over USB from iOS | [device-sdk-ts](patches/device-sdk-ts.patch) |
+| Connect, onboard and use the device in Ledger Wallet | [ledger-live](patches/ledger-live.patch) |
 
-The official Ledger Wallet app doesn't support it yet, which is why I made this patch. Hopefully Ledger adds official support for this in the future.
+## Build or contribute
 
-### How does it work?
+[Build from source](docs/building.md) using the exact revisions in [versions.json](versions.json). The scripts fetch Ledger’s code and apply the patches. You don’t need local forks.
 
-iPhones can talk to USB **smart-card readers**. A small change to the Ledger's Ethereum app makes the iPhone see the Ledger as one. You still approve everything on the Ledger's screen.
+[Download the release and checksums](https://github.com/xavierdmello/ledger-iphone-usb/releases/latest) · [Report an issue](https://github.com/xavierdmello/ledger-iphone-usb/issues)
 
-### Is it safe?
-
-Your keys stay on the Ledger, and you confirm every signature on it. For now it needs a **modified Ethereum app**:
-
-> [!WARNING]
-> - Ledger shows it as **not genuine** when you install it.
-> - It replaces the official Ethereum app; reinstall that from Ledger Wallet any time. Ledger Wallet may offer to "update" it, which also removes USB support.
-> - It can sign for your Ethereum accounts, so only install a build you trust. It's built from [Ledger's public source](https://github.com/LedgerHQ/app-ethereum) with a [small patch](ledger/), and its SHA-256 is checked on install.
-> - Ledger Wallet USB is an unofficial build of Ledger Wallet, made from [this fork](https://github.com/xavierdmello/ledger-live/tree/ios-ccid-transport) with [this script](ledger/build-ledger-wallet-usb.sh). Your keys never leave the Ledger, and you check every address and signature on its screen.
-> - **Use a spare Ledger, or a fresh passphrase with no real funds.**
-
-If Ledger ships this officially, these caveats go away.
-
-### Why does this exist?
-
-To prove it works, so Ledger ships it in the official app.
-
-### How can I help get this shipped?
-
-- ❤️ Like and repost the announcement on X: *link coming soon*
-- 👍 Upvote the request on Ledger's GitHub: *link coming soon*
-- 💬 Tell [@Ledger](https://x.com/Ledger) you want USB on iPhone
-
----
-
-<sub>For developers: this repo has the install and build scripts and the Ledger patches. The changes are in forks of Ledger's code, ready to send to Ledger: [connection kit](https://github.com/xavierdmello/device-sdk-ts/tree/ios-ccid-transport) · [Ledger Wallet](https://github.com/xavierdmello/ledger-live/tree/ios-ccid-transport) · [Ethereum app](https://github.com/xavierdmello/app-ethereum/tree/ios-ccid-transport) · [Ledger SDK](https://github.com/xavierdmello/ledger-secure-sdk/tree/ios-ccid-transport). Not affiliated with Ledger.</sub>
+Independent project by Xavier D’Mello. Not affiliated with Ledger. The original projects retain their respective licenses.

@@ -1,5 +1,5 @@
 diff --git a/io_legacy/src/os_io_legacy.c b/io_legacy/src/os_io_legacy.c
-index c1ba155f..bd318cb6 100644
+index b4b5ee640e6c526ff98cc07664c94121005afc84..a53d263ac62b5650a08b64a62be86a4ea06e3653 100644
 --- a/io_legacy/src/os_io_legacy.c
 +++ b/io_legacy/src/os_io_legacy.c
 @@ -447,6 +447,11 @@ int io_legacy_apdu_rx(uint8_t handle_ux_events)
@@ -15,10 +15,10 @@ index c1ba155f..bd318cb6 100644
                      status = io_process_itc_ux_event(G_io_seproxyhal_spi_buffer, status - 1);
                  }
 diff --git a/lib_stusb/include/usbd_ledger.h b/lib_stusb/include/usbd_ledger.h
-index 7bf6ee98..1ccf28d5 100644
+index 847d256c536786a2f6c2d00a989dd419254d77ea..0a0576dfc2d765cb1f3d4fb8f081b97fe70d58e5 100644
 --- a/lib_stusb/include/usbd_ledger.h
 +++ b/lib_stusb/include/usbd_ledger.h
-@@ -100,6 +100,7 @@ uint32_t USBD_LEDGER_send(uint8_t        class_type,
+@@ -101,6 +101,7 @@ uint32_t USBD_LEDGER_send(uint8_t        class_type,
  
  // Check data received
  int32_t USBD_LEDGER_data_ready(uint8_t *buffer, uint16_t max_length);
@@ -27,7 +27,7 @@ index 7bf6ee98..1ccf28d5 100644
  // Check data sent
  int32_t USBD_LEDGER_is_busy(void);
 diff --git a/lib_stusb/include/usbd_ledger_ccid.h b/lib_stusb/include/usbd_ledger_ccid.h
-index 4a7a59a4..d4c417ad 100644
+index 4a7a59a44e0fde0cb7f64d64da0c6c6d3f03b4d3..d4c417ad5ed2cc81876767bdf256d31b1198b86d 100644
 --- a/lib_stusb/include/usbd_ledger_ccid.h
 +++ b/lib_stusb/include/usbd_ledger_ccid.h
 @@ -54,6 +54,7 @@ USBD_StatusTypeDef USBD_LEDGER_CCID_send_packet(USBD_HandleTypeDef *pdev,
@@ -39,10 +39,10 @@ index 4a7a59a4..d4c417ad 100644
  int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
                                      void               *cookie,
 diff --git a/lib_stusb/src/usbd_ledger.c b/lib_stusb/src/usbd_ledger.c
-index 9327fd71..45b81fb5 100644
+index b58d58866b2230935a16d735e5356a7b3eaf3624..86bd9defe64135986b9daafd2323e913a6b46c48 100644
 --- a/lib_stusb/src/usbd_ledger.c
 +++ b/lib_stusb/src/usbd_ledger.c
-@@ -877,6 +877,15 @@ void USBD_LEDGER_setting(uint32_t class_id, uint32_t setting_id, uint8_t *buffer
+@@ -891,6 +891,15 @@ void USBD_LEDGER_setting(uint32_t class_id, uint32_t setting_id, uint8_t *buffer
      }
  }
  
@@ -59,7 +59,7 @@ index 9327fd71..45b81fb5 100644
                              uint16_t seph_buffer_length,
                              uint8_t *apdu_buffer,
 diff --git a/lib_stusb/src/usbd_ledger_ccid.c b/lib_stusb/src/usbd_ledger_ccid.c
-index 5375aba7..ef7d2c87 100644
+index 5375aba7cda16c738e8e47fa3a819bb6469395a0..ef7d2c872bf2e9e35674873fdc8db276bd3f7e61 100644
 --- a/lib_stusb/src/usbd_ledger_ccid.c
 +++ b/lib_stusb/src/usbd_ledger_ccid.c
 @@ -57,6 +57,12 @@ typedef struct {

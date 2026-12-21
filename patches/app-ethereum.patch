@@ -1,5 +1,5 @@
 diff --git a/Makefile b/Makefile
-index 8f852554..e0e85c39 100644
+index 8f85255489526f8de2cd1329f5962836a5f6269f..e0e85c3986af8a6c60f6f034814f8dc8626dea15 100644
 --- a/Makefile
 +++ b/Makefile
 @@ -165,7 +165,12 @@ ENABLE_NBGL_QRCODE = 1

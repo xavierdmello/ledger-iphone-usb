@@ -1,0 +1,32 @@
+{
+  "builder": "ghcr.io/ledgerhq/ledger-app-builder/ledger-app-dev-tools@sha256:a88e3566b53696d26ef63162abbf6072a2d6725e63b093273234493cf062f00d",
+  "sources": {
+    "app-ethereum": {
+      "upstream": "936b61b0ccb7052fda1b1ac2596e38db6b1b1614",
+      "forkBase": "692cf0f760171281234b75ae353ad1aa9e03cded",
+      "forkCommit": "d207d0469b58f44ad92290a58788786cc255293d",
+      "sha256": "6b30303c6365118143376f0c788d12b6c844961f06e3a9d2a8aefb93a86d77ba",
+      "tag": "1.24.0"
+    },
+    "ledger-secure-sdk": {
+      "upstream": "6748542c2e1e611f8cf49d5305a945209dc50b3f",
+      "forkBase": "a4e2abd33bebc6c7344f96c51f8b66368c4d2233",
+      "forkCommit": "254ae860576cd22927f697d211a7c32aac6bfb62",
+      "sha256": "ffd237f1e441dba7176c56b5a3402cedbcc8b9908c481bcf1fdd7df13a8b4db2",
+      "tag": "v27.5.3"
+    },
+    "device-sdk-ts": {
+      "upstream": "ff0f81ba67d1e54536546ca330b9b3bd92496b2e",
+      "forkBase": "ff0f81ba67d1e54536546ca330b9b3bd92496b2e",
+      "forkCommit": "479ba1cbf1d02b1016a2eef5cbaa8e71d523aba9",
+      "sha256": "e0e7206351fe8aa2e1342911c81d1f42ca5c2728bf4f91bce3dfbfd5dfc08a0a"
+    },
+    "ledger-live": {
+      "upstream": "6172718347d5b5bf444103151ed958b55aef3afc",
+      "forkBase": "6172718347d5b5bf444103151ed958b55aef3afc",
+      "forkCommit": "fd4bb3374244c6ec979bd8b98e0a5660191f4e45",
+      "sha256": "53e5fcc701337d005ed24193fc9e5f8d6a18171f93b6b23807a95eaade4a5990"
+    }
+  },
+  "ipaSha256": "31a36f4985afe8220f66252ed1c5b007f048d52012b3eb48cfa505e87d9059c5"
+}
