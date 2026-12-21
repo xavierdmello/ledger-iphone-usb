@@ -6,15 +6,23 @@ Ethereum is the first use case. Other USB devices that can present themselves as
 
 ## How to use
 
-You’ll need a USB-C iPhone, a USB-C data cable and a Mac or Linux computer with Python 3 for setup.
+You’ll need a USB-C iPhone, a USB-C data cable and a Windows, Mac or Linux computer with [Python 3](https://www.python.org/downloads/) for setup. If you’re installing Python, choose 3.12.
 
 ### 1. Install the modified Ethereum app on your Ledger
 
-Quit Ledger Wallet on your computer. Plug in your Nano S Plus, unlock it and leave it on the dashboard. Run these commands in Terminal and follow the prompts on your Ledger.
+Quit Ledger Wallet on your computer. Plug in your Nano S Plus, unlock it and leave it on the dashboard. Run the commands for your computer and follow the prompts on the Ledger.
+
+**Windows (PowerShell)**
+
+```powershell
+Invoke-WebRequest -Uri https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/1ff7a4b2e2cae614f672578c1181602597af8cf0/scripts/install.py -OutFile ledger-usb.py -ErrorAction Stop
+py .\ledger-usb.py
+```
+
+**macOS or Linux (Terminal)**
 
 ```sh
-curl -fL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/v1.0.1/scripts/install.sh -o install.sh
-bash install.sh
+curl -fL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/1ff7a4b2e2cae614f672578c1181602597af8cf0/scripts/install.py -o ledger-usb.py && python3 ledger-usb.py
 ```
 
 This experimental app replaces the official Ethereum app. Your Ledger will say **not genuine**. Use a spare device with no real funds.

@@ -12,7 +12,9 @@ Start Docker and run
 
 The script fetches Ethereum 1.24.0, its Ethereum plugin SDK submodule and Ledger Secure SDK v27.5.3. It checks the release tags against their pinned commits, applies the patches, then compiles for `nanos2` using the pinned Ledger builder image. The home icon is generated before compilation so its position in the binary matches the release.
 
-Outputs are `build/dist/ethereum-usb-nanosp-1.24.0.apdu` and `build/dist/ethereum-usb-nanosp-1.24.0.elf`. This command does not install anything on your device. The [installer](../scripts/install.sh) downloads the published files and checks both hashes before loading them. To download and verify without connecting a device, run `./scripts/install.sh --download-only`.
+Outputs are `build/dist/ethereum-usb-nanosp-1.24.0.apdu` and `build/dist/ethereum-usb-nanosp-1.24.0.elf`. This command does not install anything on your device. The [installer](../scripts/install.py) downloads the published files and checks both hashes before loading them. To download and verify without connecting a device, run `python3 scripts/install.py --download-only`.
+
+To test the installer without accessing USB, run `py scripts/install.py --check` on Windows or `python3 scripts/install.py --check` on macOS and Linux. This verifies the files and starts Ledger’s loader with `--help` in a temporary virtual environment. On Debian or Ubuntu, install `python3-venv` if needed. Linux also requires [Ledger USB permissions](https://github.com/LedgerHQ/udev-rules) for hardware access.
 
 ## iPhone
 
@@ -54,7 +56,7 @@ Run `python3 scripts/sources.py check` to test the recorded patches against loca
 
 The GitHub release version, iPhone app version and Ethereum version are independent. v1.0.1 corrects the source snapshot for the existing Ledger Wallet USB 3.98.0 and Ethereum 1.24.0 downloads. The earlier v1.0 source tag still contains the retired standalone iPhone app.
 
-For a new release, review the artifacts, update the installer URL and device hashes, SideStore URLs and metadata, README tag and `ipaSha256` in the manifest. Verify the exact files to distribute with
+For a new release, review the artifacts, update the installer URL and device hashes, SideStore URLs and metadata, README installer revision and `ipaSha256` in the manifest. Verify the exact files to distribute with
 
 ```sh
 python3 scripts/verify-release.py build/dist > build/dist/SHA256SUMS.txt
