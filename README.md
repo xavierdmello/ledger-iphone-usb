@@ -30,7 +30,7 @@ Follow [How to use](#how-to-use) above.
 
 ### Does Ledger Wallet (Ledger Live) work with a Nano S Plus on iPhone?
 
-Not yet. A modified Ledger Wallet connects over USB-C in our tests (see the demo video), but only Ledger can ship that. Until then, use Ledger USB.
+The official Ledger Wallet app doesn't support it yet, which is why I made this patch. Hopefully Ledger adds official support for this in the future.
 
 ### How does it work?
 
