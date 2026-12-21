@@ -10,9 +10,13 @@ Currently supported: **Ledger Nano S Plus**.
 
 ## How to use
 
-You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Both downloads are on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
+You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Everything is on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
 
-1. **Install the modified Ethereum app on your Ledger.** Do this from a Mac or PC (read [Is it safe?](#is-it-safe) first).
+1. **Install the modified Ethereum app on your Ledger** from a Mac or Linux computer (read [Is it safe?](#is-it-safe) first). Quit Ledger Wallet, plug in the Ledger, unlock it, then run:
+   ```bash
+   curl -fsSL https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/ledger/install.sh | bash
+   ```
+   Approve each step on the Ledger. The script checks the app's SHA-256 and uses Ledger's own loader, [ledgerblue](https://github.com/LedgerHQ/blue-loader-python).
 2. **Install Ledger USB on your iPhone** with [SideStore](https://sidestore.io). In SideStore, go to **Sources → +**, paste this URL, then install Ledger USB from the source:
    ```
    https://raw.githubusercontent.com/xavierdmello/ledger-iphone-usb/main/source.json
@@ -40,7 +44,9 @@ Your keys stay on the Ledger, and you confirm every signature on it. For now it 
 
 > [!WARNING]
 > - Ledger shows it as **not genuine** when you install it.
-> - It replaces the official Ethereum app; reinstall that from Ledger Wallet any time.
+> - It replaces the official Ethereum app; reinstall that from Ledger Wallet any time. Ledger Wallet may offer to "update" it, which also removes USB support.
+> - It can sign for your Ethereum accounts, so only install a build you trust. It's built from [Ledger's public source](https://github.com/LedgerHQ/app-ethereum) with a [small patch](ledger/), and its SHA-256 is checked on install.
+> - Typed-data signatures (for example Uniswap's Permit2) need **Blind signing** turned on in the Ethereum app's settings.
 > - **Use a spare Ledger, or a fresh passphrase with no real funds.**
 
 If Ledger ships this officially, these caveats go away.
