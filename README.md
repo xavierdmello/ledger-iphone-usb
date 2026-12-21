@@ -2,7 +2,7 @@
 
 <!-- HERO IMAGE: iPhone + Nano S Plus connected by a USB-C cable -->
 
-**Plug your Ledger into your iPhone with a USB-C cable and use it. No Bluetooth needed.**
+**Use your Ledger Nano S Plus on iPhone over USB-C**
 
 Currently supported: **Ledger Nano S Plus**.
 
