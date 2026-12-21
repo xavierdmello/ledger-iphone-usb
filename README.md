@@ -44,11 +44,9 @@ Install or update **Ledger Wallet USB (unofficial)** to 3.98.1. It appears as **
 
 Unlock the Ledger and open **Ethereum USB** on it. On your iPhone, open **Ledger USB**, connect over USB and add your Ethereum account.
 
-Use Ledger Wallet on desktop for app installs, Genuine Check and firmware updates.
-
 ## How it works
 
-While Ethereum USB is open, Ledger Wallet uses Apple’s CryptoTokenKit to send commands over USB. The Ledger asks for extra time while you review a transaction so the connection stays open.
+While Ethereum USB is open, Ledger Wallet uses Apple’s CryptoTokenKit to send commands over USB. The Ledger asks for extra time while you review a transaction so the "smart card reader" connection stays open.
 
 | Change | Review the code |
 | --- | --- |
