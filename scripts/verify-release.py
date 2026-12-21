@@ -3,13 +3,15 @@
 import hashlib
 import json
 import plistlib
-from install import FILES, RELEASE, check_install_commands
+from install import FILES, check_install_commands
 import sys
 import zipfile
 from pathlib import Path
 
 root = Path(__file__).resolve().parents[1]
 dist = Path(sys.argv[1]) if len(sys.argv) > 1 else root / "build/dist"
+tag = sys.argv[2] if len(sys.argv) > 2 else dist.name
+RELEASES = "https://github.com/xavierdmello/ledger-iphone-usb/releases/download"
 app = json.loads((root / "source.json").read_text())["apps"][0]
 checksums = []
 
@@ -40,5 +42,5 @@ require(info["MinimumOSVersion"] == app["versions"][0]["minOSVersion"], "Wrong i
 for entry in (app, app["versions"][0]):
     require(entry["size"] == ipa.stat().st_size, "Wrong IPA size")
     require(entry["version"] == info["CFBundleShortVersionString"], "Wrong app version")
-    require(entry["downloadURL"] == RELEASE + "/" + ipa.name, "Wrong URL")
+    require(entry["downloadURL"] == f"{RELEASES}/{tag}/{ipa.name}", "Wrong URL")
 print("\n".join(checksums))

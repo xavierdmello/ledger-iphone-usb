@@ -62,9 +62,9 @@ Run `python3 scripts/sources.py check` to test the recorded patches against loca
 
 ## Releases
 
-The [Ethereum USB changes](../patches/ethereum-usb/) apply after the four fork patches. The installer pins both device files. The SideStore package uses version 3.98.1 (382) for this build of Ledger Wallet 3.98.0. The release IPA hash is in `versions.json`. Locally rebuilt IPA archives can differ.
+The [Ethereum USB changes](../patches/ethereum-usb/) apply after the four fork patches. The installer pins both device files. The SideStore package uses version 3.98.2 (383) for this build of Ledger Wallet 3.98.0. The release IPA hash is in `versions.json`. Locally rebuilt IPA archives can differ.
 
 ```sh
 cp scripts/install.py build/dist/
-python3 scripts/verify-release.py build/dist > build/dist/SHA256SUMS.txt
+python3 scripts/verify-release.py build/dist v1.1.1 > build/dist/SHA256SUMS.txt
 ```
