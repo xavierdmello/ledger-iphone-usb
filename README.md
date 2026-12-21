@@ -1,8 +1,8 @@
 # Ledger on iPhone over USB-C
 
-iPhone apps can’t talk directly to arbitrary USB devices. But iOS supports USB smart card readers. If you can make your device act like one, you can send it commands from an iPhone.
+Turns out you can get an iPhone to talk to a custom USB device by making the device emulate a smart card reader.
 
-Ledger’s SDK already had smart card reader support. I enabled it in the Ethereum app and patched Ledger Wallet to use it. Now you can plug a Nano S Plus straight into your iPhone.
+I got this working on my Ledger Nano S Plus. I’d love to see someone try it on a Raspberry Pi Pico or an Arduino.
 
 ## How to use
 
