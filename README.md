@@ -4,8 +4,6 @@
 
 **Use your Ledger Nano S Plus on iPhone over USB-C**
 
-Currently supported: **Ledger Nano S Plus**.
-
 <!-- DEMO VIDEO -->
 
 ## How to use
