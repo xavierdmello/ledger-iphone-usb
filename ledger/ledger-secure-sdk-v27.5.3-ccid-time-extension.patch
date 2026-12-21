@@ -59,7 +59,7 @@ index 9327fd71..45b81fb5 100644
                              uint16_t seph_buffer_length,
                              uint8_t *apdu_buffer,
 diff --git a/lib_stusb/src/usbd_ledger_ccid.c b/lib_stusb/src/usbd_ledger_ccid.c
-index 5375aba7..0e044144 100644
+index 5375aba7..ef7d2c87 100644
 --- a/lib_stusb/src/usbd_ledger_ccid.c
 +++ b/lib_stusb/src/usbd_ledger_ccid.c
 @@ -57,6 +57,12 @@ typedef struct {
@@ -67,10 +67,10 @@ index 5375aba7..0e044144 100644
      uint8_t state;  // ledger_ccid_state_e
  
 +    // Time extension: tells the host to keep waiting while the app holds a command
-+    uint8_t apdu_pending;       // a command went to the app and has no reply yet
-+    uint8_t wtx_ticks;          // ticks since the last time extension
-+    uint8_t wtx_in_flight;      // a time extension is on the wire
-+    uint8_t tx_after_wtx;       // the real reply is queued behind that time extension
++    uint8_t apdu_pending;   // a command went to the app and has no reply yet
++    uint8_t wtx_ticks;      // ticks since the last time extension
++    uint8_t wtx_in_flight;  // a time extension is on the wire
++    uint8_t tx_after_wtx;   // the real reply is queued behind that time extension
 +
      // Transport
      ccid_device_t device;
@@ -136,19 +136,20 @@ index 5375aba7..0e044144 100644
      // Check slot
      if (handle->device.transport.bulk_msg_header.out.slot_number > 1) {
          // Bad slot
-@@ -469,6 +499,7 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
+@@ -468,7 +498,8 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
+             memmove(&buffer[1],
                      handle->device.transport.rx_msg_buffer,
                      handle->device.transport.rx_msg_length);
-             status = handle->device.transport.rx_msg_length + 1;
+-            status = handle->device.transport.rx_msg_length + 1;
++            status               = handle->device.transport.rx_msg_length + 1;
 +            handle->apdu_pending = 1;
          }
      }
      handle->device.transport.rx_msg_status = CCID_MSG_STATUS_WAITING;
-@@ -476,4 +507,41 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
+@@ -476,4 +507,40 @@ int32_t USBD_LEDGER_CCID_data_ready(USBD_HandleTypeDef *pdev,
      return status;
  }
  
-+
 +#define LEDGER_CCID_WTX_PERIOD_TICKS (10)  // ticks are 100 ms apart
 +
 +void USBD_LEDGER_CCID_ticker(USBD_HandleTypeDef *pdev)
