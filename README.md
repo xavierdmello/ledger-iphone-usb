@@ -6,6 +6,12 @@ I got this working on my Ledger Nano S Plus.
 
 The trick isn’t specific to Ledger. Would love to see what people build with it on a Raspberry Pi Pico or an Arduino!
 
+
+
+https://github.com/user-attachments/assets/feb2cafb-4502-4194-80f7-8065d2e8c909
+
+
+
 ## How to use
 
 You’ll need a Nano S Plus, a USB-C iPhone, a USB-C data cable and a computer with [Python 3](https://www.python.org/downloads/).
