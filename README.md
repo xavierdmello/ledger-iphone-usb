@@ -8,7 +8,7 @@
 
 ## How to use
 
-You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable. Everything is on the [releases page](https://github.com/xavierdmello/ledger-iphone-usb/releases).
+You need a USB-C iPhone (iPhone 15 or newer) and a USB-C cable.
 
 1. **Install the modified Ethereum app on your Ledger** from a Mac or Linux computer. Quit Ledger Wallet, plug in the Ledger, unlock it, then run:
    ```bash
